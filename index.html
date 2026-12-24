@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bits &amp; Bobs Co. — Offline Tools &amp; Digital Goods</title>
+  <style>
+    :root {
+      --bg: #14161c;
+      --card: #1e212b;
+      --line: #2e3342;
+      --text: #e8eaf0;
+      --muted: #9aa3b5;
+      --acc: #ffb454;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: -0.01em;
+    }
+    h1 span { color: var(--acc); }
+    .bio {
+      margin: 0 0 22px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .links {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      background: var(--acc);
+      color: #1a1408;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn.secondary {
+      background: #14161c;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .btn.secondary:hover { border-color: var(--acc); }
+    .note {
+      margin: 20px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bits <span>&amp;</span> Bobs Co.</h1>
+    <p class="bio">
+      Small, local-first digital tools, clean templates, and everyday bits.
+      Built to run offline — no uploads, no subscriptions.
+    </p>
+
+    <div class="links">
+      <a class="btn" href="https://bitsnbobsco.gumroad.com/" target="_blank" rel="noopener noreferrer">
+        <span>Visit Gumroad Store</span>
+        <span>&rarr;</span>
+      </a>
+      <!-- 上架 Subtitle Toolbox Lite 后，取消下面注释并替换正式链接：
+      <a class="btn secondary" href="https://bitsnbobsco.gumroad.com/l/subtitle-toolbox-lite" target="_blank" rel="noopener noreferrer">
+        <span>Subtitle Toolbox Lite (Free)</span>
+        <span>&rarr;</span>
+      </a>
+      -->
+    </div>
+
+    <p class="note">100% local-first utilities &amp; templates.</p>
+  </main>
+</body>
+</html>

@@ -14,7 +14,7 @@ h1{font-size:clamp(34px,6vw,64px);line-height:1.05;margin:12px 0}.sub{font-size:
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:750;cursor:pointer}.primary{background:var(--brand);color:#fff}.primary:hover{background:#115e59}.ghost{background:#e2e8f0;color:#334155}.primary:disabled{opacity:.45;cursor:not-allowed}
 .note{color:var(--muted);line-height:1.6}.error{display:none;background:#fef2f2;border:1px solid #fecaca;color:var(--bad);padding:14px 16px;border-radius:12px;margin-top:18px;white-space:pre-wrap}
 .result{display:none;margin-top:22px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:18px}.metric small{color:var(--muted);font-weight:700}.metric strong{display:block;font-size:28px;margin-top:6px}.metric.diff strong{color:var(--warn)}
-.issues{margin-top:20px}.issue{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.issue b{font-size:17px}.count{background:#fff7ed;color:var(--warn);border-radius:999px;padding:3px 10px;font-weight:800;white-space:nowrap}
+.issues{margin-top:20px}.skipped-note{margin-top:6px}.issue.skipped{color:#64748b}.issue.skipped b{font-weight:600;font-size:15px}.count.gray{background:#f1f5f9;color:#64748b}.contact-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:#cbd5e1}.contact-row .email{font-weight:800;color:#5eead4;user-select:all}.contact-row button{padding:8px 14px;font-size:14px}.issue{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.issue b{font-size:17px}.count{background:#fff7ed;color:var(--warn);border-radius:999px;padding:3px 10px;font-weight:800;white-space:nowrap}
 .lock{margin-top:22px;background:#0f172a;color:#fff;border-radius:18px;padding:24px}.lock h2{margin:0 0 10px}.lock p{color:#cbd5e1;line-height:1.65}.price{font-size:34px;font-weight:850;color:#5eead4}.lock ul{line-height:1.8;color:#e2e8f0}
 details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;border-radius:6px}footer{color:#cbd5e1;text-align:center;margin-top:24px;line-height:1.6}
 @media(max-width:760px){.grid,.metrics{grid-template-columns:1fr}.card{padding:20px}}
@@ -62,6 +62,7 @@ details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;bo
 </div>
 <p class="note" id="matchLine"></p>
 <div class="issues" id="issueList"></div>
+<div class="skipped-note" id="skippedList"></div>
 <div class="lock">
 <h2 data-i18n="lockTitle">Unlock the full 12-month repair pack</h2>
 <p data-i18n="lockSub">The free check tells you how much is off and what kinds of issues exist. The paid pack shows how to fix each payout.</p>
@@ -79,7 +80,7 @@ details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;bo
 
 <details>
 <summary data-i18n="detailsTitle">Field formats and limits</summary>
-<p data-i18n="detailsBody">The payout file needs at least a payout date and net amount; payout ID is optional. The bank file needs at least a deposit date and amount. Without a payout reference, auto-matching only happens when the amount matches exactly, the deposit lands 0–5 days after the payout, and the candidate is unique. This is a cleanup audit draft, not accounting or tax advice.</p>
+<p data-i18n="detailsBody">The payout file needs at least a payout date and net amount; payout ID is optional. The bank file needs at least a deposit date and amount. Without a payout reference, auto-matching only happens when the amount matches exactly, the deposit lands 0–5 days after the payout, and the candidate is unique. Dates: US date order (MM/DD/YYYY or MM-DD-YYYY) or ISO (YYYY-MM-DD). This is a cleanup audit draft, not accounting or tax advice.</p>
 </details>
 </section>
 <footer data-i18n="footer">Parsed locally · Refresh clears everything · Demo data is fictional</footer>
@@ -87,7 +88,7 @@ details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;bo
 <script>
 (function(){
 'use strict';
-const CONTACT_CONFIG={label:'Email us about the repair pack',url:'mailto:wenruic2@gmail.com?subject=12-Month%20Payout%20Repair%20Pack%20Inquiry'};
+const CONTACT_CONFIG={email:'wenruic2@gmail.com',url:'mailto:wenruic2@gmail.com?subject=12-Month%20Payout%20Repair%20Pack%20Inquiry'};
 const ALIASES={
  payout_id:['payout_id','payout id','payout','settlement_id','settlement id','id','结算单号','批次号','结算编号'],
  payout_date:['payout_date','payout date','settlement_date','settlement date','结算日期','结算日'],
@@ -129,7 +130,7 @@ const ISSUE_TITLES={
  currency_mismatch:'Payout and bank currencies differ',
  ambiguous_match:'No reference and multiple candidates — cannot match safely',
  skipped_non_paid_payout:'Non-paid payouts skipped (excluded from difference)',
- skipped_non_sent_deposit:'Non-Sent / debit bank rows skipped (excluded from deposits)'
+ skipped_non_sent_deposit:'Skipped bank rows — non-cleared status / debit (excluded from deposits)'
 };
 
 const ISSUE_TITLES_ZH={
@@ -149,7 +150,7 @@ const ISSUE_TITLES_ZH={
  currency_mismatch:'结算与银行币种不一致',
  ambiguous_match:'无引用且候选不唯一，无法安全匹配',
  skipped_non_paid_payout:'非 paid 状态 payout 已跳过（不计入差额）',
- skipped_non_sent_deposit:'非 Sent / 借方银行行已跳过（不计入到账）'
+ skipped_non_sent_deposit:'已跳过银行行（非已入账状态 / 借方，不计入到账）'
 };
 const STRINGS={
 en:{title:'Historical Payout Check | Free 1-Month Difference Audit',eyebrow:'Historical Payout Reconciliation Audit',
@@ -170,9 +171,9 @@ lock1:'12-month payout-level repair workbook',lock2:'Cross-period refund / fee-r
 lock3:'QBO / Xero summary-entry drafts',lock4:'Anomaly register, field mapping, and accountant review checklist',
 unlockMsg:'Probe stage — not charging yet. Your CSV files are parsed locally on this page and are never sent with the contact link. Please do not email raw, unredacted financial files.',
 detailsTitle:'Field formats and limits',
-detailsBody:'The payout file needs at least a payout date and net amount; payout ID is optional. The bank file needs at least a deposit date and amount. Without a payout reference, auto-matching only happens when the amount matches exactly, the deposit lands 0–5 days after the payout, and the candidate is unique. This is a cleanup audit draft, not accounting or tax advice.',
+detailsBody:'The payout file needs at least a payout date and net amount; payout ID is optional. The bank file needs at least a deposit date and amount. Without a payout reference, auto-matching only happens when the amount matches exactly, the deposit lands 0–5 days after the payout, and the candidate is unique. Dates: US date order (MM/DD/YYYY or MM-DD-YYYY) or ISO (YYYY-MM-DD). This is a cleanup audit draft, not accounting or tax advice.',
 footer:'Parsed locally · Refresh clears everything · Demo data is fictional',
-contactLabel:'Email us about the repair pack',contactMissing:'Contact link not configured',
+contactLabel:'Email us about the repair pack',contactMissing:'Contact link not configured',contactOrEmail:'Or email',copyEmail:'Copy email',copied:'Copied',copyFailed:'Copy failed — select the email text',
 demoSettle:'Demo settlements-2026-11.csv',demoBank:'Demo bank-deposits-2026-11.csv',
 noAnomalies:'No anomalies found',checkFailed:'Check failed: ',emptyCsv:'CSV has no data rows. Check the headers and contents.',
 errors:{settlement_too_many:'Settlement detail exceeds 20,000 rows. Split it to 1 month and try again.',
@@ -197,9 +198,9 @@ lock1:'12 个月 payout 级修复工作簿',lock2:'跨期退款 / 手续费冲�
 lock3:'QBO / Xero 汇总分录草案',lock4:'异常登记、字段映射与会计复核清单',
 unlockMsg:'探针阶段尚未收费。CSV 只在本页本地解析，不会随联系入口发送；请勿发送未脱敏财务文件。',
 detailsTitle:'字段格式与限制',
-detailsBody:'结算表至少包含结算日期、净结算金额，payout 编号可选（无编号时按日期和行号生成内部占位）；银行表至少包含到账日期、到账金额。无 payout 引用时，只在金额相等、到账日在结算后 0–5 天且候选唯一时自动匹配；银行自带流水号不拦截兜底。结果是补账审计草案，不替代会计或税务意见。',
+detailsBody:'结算表至少包含结算日期、净结算金额，payout 编号可选（无编号时按日期和行号生成内部占位）；银行表至少包含到账日期、到账金额。无 payout 引用时，只在金额相等、到账日在结算后 0–5 天且候选唯一时自动匹配；银行自带流水号不拦截兜底。日期请用美式顺序（MM/DD/YYYY 或 MM-DD-YYYY）或 ISO（YYYY-MM-DD）。结果是补账审计草案，不替代会计或税务意见。',
 footer:'本地解析 · 刷新即清空 · 样例数据为虚构',
-contactLabel:'邮件询价完整修复包',contactMissing:'联系入口待配置',
+contactLabel:'邮件询价完整修复包',contactMissing:'联系入口待配置',contactOrEmail:'或直接发邮件到',copyEmail:'复制邮箱',copied:'已复制',copyFailed:'复制失败，请手动选中邮箱',
 demoSettle:'虚构样例 settlements-2026-11.csv',demoBank:'虚构样例 bank-deposits-2026-11.csv',
 noAnomalies:'未发现异常',checkFailed:'检查失败：',emptyCsv:'CSV 没有数据行，请检查表头和内容。',
 errors:{settlement_too_many:'结算明细超过 20,000 行，请先拆分到 1 个月后重试。',
@@ -409,14 +410,15 @@ function explicitOtherReference(deposit,settlement,allIds){
  }
  return false;
 }
+const PAID_OK=new Set(['','paid','sent','completed','complete','settled','success','successful','posted','cleared','processed','confirmed','deposited','reconciled','received','credited','已入账','已到账','已结算','已完成','已支付','成功']);
+function hasAny(row,field){return (ALIASES[field]||[]).some(a=>Object.prototype.hasOwnProperty.call(row,normHeader(a)))}
 function errCode(code,msg){const e=new Error(msg);e.code=code;return e}
 function analyze(settlementRows,bankRows){
  if(settlementRows.length>20000)throw errCode('settlement_too_many','Settlement detail exceeds 20,000 rows. Split it to 1 month and try again.');
  if(bankRows.length>5000)throw errCode('bank_too_many','Bank deposits exceed 5,000 rows. Keep only platform deposits and try again.');
- const months=new Set(settlementRows.filter(r=>['','paid','sent','completed','complete','settled','success','successful','posted'].includes(pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_'))).map(r=>monthKey(parseDate(pick(r,'payout_date')))).filter(Boolean));
+ const months=new Set(settlementRows.filter(r=>PAID_OK.has(pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_'))).map(r=>monthKey(parseDate(pick(r,'payout_date')))).filter(Boolean));
  if(months.size>1)throw errCode('multi_month','The free version checks only 1 calendar month. Multiple payout months detected — split the file and try again.');
  const issues={};const details=[];
- const PAID_OK=new Set(['','paid','sent','completed','complete','settled','success','successful','posted']);
  const allSettlementRows=settlementRows.map(settlementRow);
  const paidRows=allSettlementRows.filter(r=>PAID_OK.has(r.status));
  const skippedSettlement=allSettlementRows.length-paidRows.length;
@@ -427,8 +429,8 @@ function analyze(settlementRows,bankRows){
  const deposits=[];
  bankRows.forEach((r,i)=>{
   const status=pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_');
-  const hasDebit=Object.prototype.hasOwnProperty.call(r,'debit')||Object.prototype.hasOwnProperty.call(r,'debit_amount');
-  const hasCredit=Object.prototype.hasOwnProperty.call(r,'credit')||Object.prototype.hasOwnProperty.call(r,'credit_amount')||Object.prototype.hasOwnProperty.call(r,'credits');
+  const hasDebit=hasAny(r,'debit');
+  const hasCredit=hasAny(r,'credit');
   let amount;
   if(hasDebit||hasCredit){
    const credit=parseMoney(pick(r,'credit')),debit=parseMoney(pick(r,'debit'));
@@ -486,7 +488,8 @@ function analyze(settlementRows,bankRows){
  return {settlementTotal,bankTotal,difference:round2(settlementTotal-bankTotal),
   settlementCount:settlements.length,settlementRowCount:settlementRows.length,depositCount:deposits.length,matched,
   matchRate:eligible?matched/eligible:0,eligible,cleanMatched,skippedSettlement,skippedDeposits,currency:currencies.size===1?[...currencies][0]:'',issues,issueTotal,
-  issueTitles:Object.entries(issues).map(([type,count])=>({type,title:ISSUE_TITLES[type]||type,count}))};
+  issueTitles:Object.entries(issues).filter(([type])=>!type.startsWith('skipped_')).map(([type,count])=>({type,title:ISSUE_TITLES[type]||type,count})),
+  skippedTitles:Object.entries(issues).filter(([type])=>type.startsWith('skipped_')).map(([type,count])=>({type,title:ISSUE_TITLES[type]||type,count}))};
 }
 const DEMO_SETTLEMENTS=`payout_id,payout_date,transaction_date,gross_sales,refunds,fees,fee_reversals,adjustments,net_payout,currency
 PO-1001,2026-11-03,2026-11-01,1200.00,0.00,34.80,0.00,0.00,1165.20,USD
@@ -507,7 +510,7 @@ const DEMO_BANK=`deposit_date,amount,reference,description,currency
 2026-11-21,873.90,PO-1006,Shopify payout,USD
 2026-11-25,398.11,PO-1007,Shopify payout,USD
 2026-11-28,250.00,UNKNOWN-88,Unidentified deposit,USD`;
-const api={parseCSV,analyze,parseMoney,parseDate,ISSUE_TITLES,ISSUE_TITLES_ZH,STRINGS,DEMO_SETTLEMENTS,DEMO_BANK,CONTACT_CONFIG};
+const api={parseCSV,analyze,parseMoney,parseDate,ISSUE_TITLES,ISSUE_TITLES_ZH,STRINGS,DEMO_SETTLEMENTS,DEMO_BANK,CONTACT_CONFIG,PAID_OK};
 if(typeof globalThis!=='undefined')globalThis.HistoryRecon=api;
 if(typeof document==='undefined')return;
 let settlementText='',bankText='',lang='en',lastResult=null;
@@ -547,10 +550,11 @@ function renderResult(r){
   $('mIssues').textContent=r.issueTotal;
   const skipped=(r.skippedSettlement||r.skippedDeposits);
   $('matchLine').textContent=lang==='zh'
-   ?`${r.settlementCount} 笔 payout、${r.depositCount} 笔银行到账；匹配 ${r.matched}/${r.eligible}（干净匹配 ${r.cleanMatched}），匹配率 ${(r.matchRate*100).toFixed(1)}%。${skipped?`已跳过 ${r.skippedSettlement||0} 行非 paid payout 与 ${r.skippedDeposits||0} 行非 Sent/借方银行行（不计入差额）。`:''}免费版不展示逐笔明细。`
-   :`${r.settlementCount} payouts, ${r.depositCount} bank deposits; matched ${r.matched}/${r.eligible} (clean matches ${r.cleanMatched}), match rate ${(r.matchRate*100).toFixed(1)}%.${skipped?` Skipped ${r.skippedSettlement||0} non-paid payout rows and ${r.skippedDeposits||0} non-Sent/debit bank rows (excluded from the difference).`:''} Line-by-line detail is hidden in the free version.`;
+   ?`${r.settlementCount} 笔 payout、${r.depositCount} 笔银行到账；匹配 ${r.matched}/${r.eligible}（干净匹配 ${r.cleanMatched}），匹配率 ${(r.matchRate*100).toFixed(1)}%。${skipped?`已跳过 ${r.skippedSettlement||0} 行非 paid payout 与 ${r.skippedDeposits||0} 行非已入账/借方银行行（不计入差额）。`:''}免费版不展示逐笔明细。`
+   :`${r.settlementCount} payouts, ${r.depositCount} bank deposits; matched ${r.matched}/${r.eligible} (clean matches ${r.cleanMatched}), match rate ${(r.matchRate*100).toFixed(1)}%.${skipped?` Skipped ${r.skippedSettlement||0} non-paid payout rows and ${r.skippedDeposits||0} non-cleared/debit bank rows (excluded from the difference).`:''} Line-by-line detail is hidden in the free version.`;
   const titles=lang==='zh'?ISSUE_TITLES_ZH:ISSUE_TITLES;
   $('issueList').innerHTML=r.issueTitles.length?r.issueTitles.map(x=>`<div class="issue"><b>${titles[x.type]||x.title}</b><span class="count">${x.count}</span></div>`).join(''):`<div class="issue"><b>${t().noAnomalies}</b><span class="count">0</span></div>`;
+  $('skippedList').innerHTML=(r.skippedTitles||[]).map(x=>`<div class="issue skipped"><b>${titles[x.type]||x.title}</b><span class="count gray">${x.count}</span></div>`).join('');
   $('resultBox').style.display='block';
 }
 function run(){
@@ -581,15 +585,31 @@ $('langZh').addEventListener('click',()=>applyLang('zh'));
 $('runBtn').addEventListener('click',run);
 function renderContact(){
  const box=$('contactBox');box.innerHTML='';const url=String(CONTACT_CONFIG.url||'').trim();
+ const email=String(CONTACT_CONFIG.email||'').trim();
  const label=t().contactLabel;
  if(/^(https:\/\/|mailto:)/i.test(url)){
   const a=document.createElement('a');a.href=url;a.textContent=label;a.className='primary';
   a.style.cssText='display:inline-block;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:750;text-decoration:none';
   if(/^https:/i.test(url)){a.target='_blank';a.rel='noopener noreferrer'}
   box.appendChild(a);
- }else{
+ }else if(!email){
   const b=document.createElement('button');b.className='ghost';b.disabled=true;b.textContent=t().contactMissing;
   box.appendChild(b);
+ }
+ if(email){
+  const row=document.createElement('div');row.className='contact-row';
+  const pre=document.createElement('span');pre.textContent=t().contactOrEmail;
+  const em=document.createElement('span');em.className='email';em.textContent=email;
+  const copy=document.createElement('button');copy.type='button';copy.className='ghost';copy.textContent=t().copyEmail;
+  copy.addEventListener('click',async()=>{
+   try{await navigator.clipboard.writeText(email);copy.textContent=t().copied}
+   catch(e){
+    try{const ta=document.createElement('textarea');ta.value=email;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();copy.textContent=t().copied}
+    catch(e2){copy.textContent=t().copyFailed}
+   }
+   setTimeout(()=>{copy.textContent=t().copyEmail},2000);
+  });
+  row.append(pre,em,copy);box.appendChild(row);
  }
 }
 renderContact();

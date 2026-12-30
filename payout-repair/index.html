@@ -578,7 +578,6 @@ function applyLang(next){
  $('langZh').classList.toggle('active',lang==='zh');
  renderContact();
  if(lastResult)renderResult(lastResult);
- try{localStorage.setItem('payout-checker-lang',lang)}catch(e){}
 }
 $('langEn').addEventListener('click',()=>applyLang('en'));
 $('langZh').addEventListener('click',()=>applyLang('zh'));
@@ -613,7 +612,9 @@ function renderContact(){
  }
 }
 renderContact();
-try{const saved=localStorage.getItem('payout-checker-lang');if(saved==='zh')applyLang('zh')}catch(e){}
+// Default English on every load; ignore any old saved language. Chinese only via ?lang=zh or manual toggle (not persisted, refresh returns to English).
+try{localStorage.removeItem('payout-checker-lang')}catch(e){}
+try{if(new URLSearchParams(location.search).get('lang')==='zh')applyLang('zh')}catch(e){}
 })();
 </script>
 </body>

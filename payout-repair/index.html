@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>历史补账差异审计｜免费查 1 个月</title>
+<style>
+:root{--bg:#0f172a;--card:#fff;--ink:#172033;--muted:#64748b;--brand:#0f766e;--brand2:#14b8a6;--warn:#b45309;--bad:#b91c1c;--line:#e2e8f0;--soft:#f0fdfa}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0f172a,#134e4a);color:var(--ink)}
+.wrap{max-width:1080px;margin:auto;padding:36px 20px 56px}.hero{color:#fff;padding:24px 4px 28px}.eyebrow{color:#99f6e4;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.05;margin:12px 0}.sub{font-size:19px;line-height:1.65;color:#dbeafe;max-width:780px}.trust{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{border:1px solid #ffffff55;border-radius:999px;padding:7px 12px;color:#ecfeff;font-size:14px}
+.card{background:var(--card);border-radius:22px;padding:26px;box-shadow:0 24px 60px #0005}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.drop{border:2px dashed #99f6e4;background:var(--soft);border-radius:16px;padding:22px;min-height:178px}.drop.drag{border-color:var(--brand);background:#ccfbf1}
+.drop h2{margin:0 0 8px;font-size:21px}.drop p{color:var(--muted);line-height:1.55}.file{font-weight:700;color:var(--brand);word-break:break-all}input[type=file]{width:100%;margin-top:12px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:750;cursor:pointer}.primary{background:var(--brand);color:#fff}.primary:hover{background:#115e59}.ghost{background:#e2e8f0;color:#334155}.primary:disabled{opacity:.45;cursor:not-allowed}
+.note{color:var(--muted);line-height:1.6}.error{display:none;background:#fef2f2;border:1px solid #fecaca;color:var(--bad);padding:14px 16px;border-radius:12px;margin-top:18px;white-space:pre-wrap}
+.result{display:none;margin-top:22px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:18px}.metric small{color:var(--muted);font-weight:700}.metric strong{display:block;font-size:28px;margin-top:6px}.metric.diff strong{color:var(--warn)}
+.issues{margin-top:20px}.issue{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.issue b{font-size:17px}.count{background:#fff7ed;color:var(--warn);border-radius:999px;padding:3px 10px;font-weight:800;white-space:nowrap}
+.lock{margin-top:22px;background:#0f172a;color:#fff;border-radius:18px;padding:24px}.lock h2{margin:0 0 10px}.lock p{color:#cbd5e1;line-height:1.65}.price{font-size:34px;font-weight:850;color:#5eead4}.lock ul{line-height:1.8;color:#e2e8f0}
+details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;border-radius:6px}footer{color:#cbd5e1;text-align:center;margin-top:24px;line-height:1.6}
+@media(max-width:760px){.grid,.metrics{grid-template-columns:1fr}.card{padding:20px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Historical Payout Reconciliation Audit</div>
+<h1>补 12 个月账之前，<br>先免费查 1 个月差在哪。</h1>
+<p class="sub">上传平台结算 CSV 和银行到账 CSV，立即看到总差额、匹配率和异常问题。文件只在你的浏览器本地解析，不上传服务器。</p>
+<div class="trust"><span class="pill">离线单文件</span><span class="pill">不索取登录凭据</span><span class="pill">不自动写入会计系统</span><span class="pill">一次性修复包，不是订阅</span></div>
+</section>
+
+<section class="card">
+<div class="grid">
+<div class="drop" id="settlementDrop">
+<h2>1. 平台结算 CSV</h2>
+<p>支持 Shopify Payouts 汇总（<code>Charges / Refunds / Fees / Adjustments / Reserved Funds / Retried Amount / Total</code>，无 payout 编号也可）与 Payout Transactions 明细（按 payout 编号自动聚合）。必填：结算日期、净结算/Total。</p>
+<input id="settlementFile" type="file" accept=".csv,text/csv">
+<div class="file" id="settlementName">尚未选择文件</div>
+</div>
+<div class="drop" id="bankDrop">
+<h2>2. 银行到账 CSV</h2>
+<p>必填：<code>deposit_date</code>、<code>amount</code><br>可选：<code>reference</code>、<code>description</code>。引用里有 payout 编号时匹配最准。请只保留平台入账，不要上传含工资、房租等全量流水。</p>
+<input id="bankFile" type="file" accept=".csv,text/csv">
+<div class="file" id="bankName">尚未选择文件</div>
+</div>
+</div>
+<div class="actions">
+<button class="primary" id="runBtn" disabled>免费检查这 1 个月</button>
+<button class="ghost" id="demoBtn">载入虚构样例</button>
+<button class="ghost" id="clearBtn">清空</button>
+</div>
+<p class="note">支持逗号、分号、Tab 分隔；支持中英文字段别名。免费结果只显示差额、异常数量和问题标题，不展示逐笔明细。</p>
+<div class="error" id="errorBox"></div>
+
+<div class="result" id="resultBox">
+<div class="metrics">
+<div class="metric"><small>结算净额</small><strong id="mSettlement">—</strong></div>
+<div class="metric"><small>银行到账</small><strong id="mBank">—</strong></div>
+<div class="metric diff"><small>总差额（结算－到账）</small><strong id="mDiff">—</strong></div>
+<div class="metric"><small>异常总数</small><strong id="mIssues">—</strong></div>
+</div>
+<p class="note" id="matchLine"></p>
+<div class="issues" id="issueList"></div>
+<div class="lock">
+<h2>完整修复包解锁 12 个月</h2>
+<p>免费检查告诉你“差多少、问题有几类”；付费包交付逐笔怎么修。</p>
+<div class="price">US$149 <span style="font-size:16px;color:#cbd5e1">探针价假设 · 一次性</span></div>
+<ul>
+<li>12 个月 payout 级修复工作簿</li>
+<li>跨期退款 / 手续费冲回清单</li>
+<li>QBO / Xero 汇总分录草案</li>
+<li>异常登记、字段映射与会计复核清单</li>
+</ul>
+<div id="contactBox"></div>
+<p id="unlockMsg">探针阶段尚未收费。CSV 只在本页本地解析，不会随联系入口发送；点击外部联系入口将离开本页，请勿发送未脱敏财务文件。</p>
+</div>
+</div>
+
+<details>
+<summary>字段格式与限制</summary>
+<p>结算表至少包含结算日期、净结算金额，payout 编号可选（无编号时按日期和行号生成内部占位）；银行表至少包含到账日期、到账金额。无 payout 引用时，只在金额相等、到账日在结算后 0–5 天且候选唯一时自动匹配；银行自带流水号不拦截兜底。结果是补账审计草案，不替代会计或税务意见。</p>
+</details>
+</section>
+<footer>本地解析 · 刷新即清空 · 样例数据全部虚构</footer>
+</main>
+<script>
+(function(){
+'use strict';
+const CONTACT_CONFIG={label:'邮件询价完整修复包',url:'mailto:wenruic2@gmail.com?subject=12-Month%20Payout%20Repair%20Pack%20Inquiry'};
+const ALIASES={
+ payout_id:['payout_id','payout id','payout','settlement_id','settlement id','id','结算单号','批次号','结算编号'],
+ payout_date:['payout_date','payout date','settlement_date','settlement date','结算日期','结算日'],
+ transaction_date:['transaction_date','transaction date','order_date','order date','created_at','交易日期','订单日期'],
+ transaction_type:['transaction_type','transaction type','type','类型','交易类型'],
+ order_id:['order_id','order id','order','order_number','order number','订单号'],
+ gross_sales:['gross_sales','gross sales','charges','charge','gross_amount','gross amount','sales','销售总额','交易总额'],
+ refunds:['refunds','refund','refund_amount','refund amount','退款','退款金额'],
+ fees:['fees','fee','processing_fees','processing fees','手续费','平台费'],
+ fee_reversals:['fee_reversals','fee_reversal','fee reversal','fee_refund','fee refund','手续费冲回','费用冲回'],
+ adjustments:['adjustments','adjustment','调整','调整金额'],
+ reserved_funds:['reserved_funds','reserved funds','reserved','reserve','预留金','保留金','冻结金额'],
+ retried_amount:['retried_amount','retried amount','retry_amount','retry amount','重试金额','重发金额'],
+ net_payout:['net_payout','net payout','net_amount','net amount','net','total','payout_total','payout total','total_amount','total amount','settlement_amount','settlement amount','净结算','净结算金额','结算金额','到账金额'],
+ transaction_amount:['transaction_amount','transaction amount','amount','金额'],
+ deposit_date:['deposit_date','deposit date','posting_date','posting date','date_utc','date (utc)','posted_date','posted date','value_date','value date','booking_date','booking date','date','到账日期','交易日期','入账日期','过账日期'],
+ amount:['amount','deposit_amount','deposit amount','deposit','到账金额','金额'],
+ reference:['reference','ref','payout_id','payout id','reference_number','reference number','bank_reference','bank reference','trace_number','trace number','参考号','引用','备注编号','银行流水号'],
+ description:['bank_description','bank description','transaction_description','transaction description','description','memo','details','narrative','描述','摘要','备注','银行摘要'],
+ status:['payout_status','payout status','status','状态','结算状态'],
+ debit:['debit','debit_amount','debit amount','借方','支出金额'],
+ credit:['credit','credit_amount','credit amount','credits','贷方','入账金额'],
+ currency:['currency','curr','币种','货币']
+};
+const ISSUE_TITLES={
+ unmatched_payout:'有 payout 未找到银行到账',
+ unmatched_deposit:'有银行入账无法识别来源',
+ amount_mismatch:'payout 与银行到账金额不一致',
+ duplicate_payout:'结算表存在重复 payout 编号',
+ duplicate_reference:'银行表存在重复引用编号',
+ missing_field:'关键字段缺失或金额无法解析',
+ cross_period_refund:'存在跨期退款，需要单独拆分',
+ fee_reversal:'存在手续费冲回，需要单独拆分',
+ negative_payout:'存在负数净结算',
+ late_deposit:'到账延迟超过 5 天',
+ early_deposit:'银行到账早于结算日期',
+ settlement_math_mismatch:'结算内部金额勾稽不一致',
+ mixed_currency:'文件包含多个币种，不能直接相加',
+ currency_mismatch:'结算与银行币种不一致',
+ ambiguous_match:'无引用且候选不唯一，无法安全匹配',
+ skipped_non_paid_payout:'非 paid 状态 payout 已跳过（不计差额）',
+ skipped_non_sent_deposit:'非 Sent/借方银行行已跳过（不计到账）'
+};
+function normHeader(s){return String(s||'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[\s-]+/g,'_')}
+function detectDelimiter(firstLine){
+ const candidates=[',',';','\t'];
+ return candidates.map(d=>[d,(firstLine.split(d).length-1)]).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function parseCSV(text){
+ text=String(text||'').replace(/^\uFEFF/,'').trim();
+ if(!text) return [];
+ const firstLine=text.split(/\r?\n/)[0];
+ const delim=detectDelimiter(firstLine);
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i],next=text[i+1];
+  if(quoted){
+   if(ch==='"'&&next==='"'){cell+='"';i++}
+   else if(ch==='"'){quoted=false}
+   else cell+=ch;
+  }else{
+   if(ch==='"') quoted=true;
+   else if(ch===delim){row.push(cell);cell=''}
+   else if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
+   else if(ch==='\r'){/* ignore */}
+   else cell+=ch;
+  }
+ }
+ row.push(cell);rows.push(row);
+ const headers=rows.shift().map(normHeader);
+ return rows.filter(r=>r.some(c=>String(c).trim()!=='')).map(r=>{
+  const obj={};headers.forEach((h,i)=>obj[h]=String(r[i]??'').trim());return obj;
+ });
+}
+function pick(row,field){
+ for(const alias of ALIASES[field]||[field]){
+  const key=normHeader(alias);
+  if(Object.prototype.hasOwnProperty.call(row,key)&&row[key]!=='') return row[key];
+ }
+ return '';
+}
+function parseMoney(v){
+ if(v===null||v===undefined||v==='') return NaN;
+ let s=String(v).trim().replace(/\u00a0/g,' ').replace(/\u2212/g,'-');
+ let negative=false;
+ // Accounting negatives: (1,200.00), $(12.00), USD (12.00)
+ if(/\(.*\)/.test(s)){negative=true;s=s.replace(/[()]/g,'')}
+ s=s.replace(/\b(USD|EUR|GBP|CNY|RMB|JPY|AUD|CAD|HKD|SGD|NZD)\b/gi,'')
+    .replace(/[$€£¥\s]/g,'');
+ if(s.endsWith('-')){negative=true;s=s.slice(0,-1)}
+ if(s.startsWith('+'))s=s.slice(1);
+ if(s.startsWith('-')){negative=true;s=s.slice(1)}
+ if(/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)||/^\d+,\d{1,2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.');
+ else s=s.replace(/,/g,'');
+ if(!/^\d+(\.\d+)?$/.test(s))return NaN;
+ const n=Number(s)*(negative?-1:1);
+ return Number.isFinite(n)?Math.round(n*100)/100:NaN;
+}
+function utcDate(y,m,d){
+ const dt=new Date(Date.UTC(y,m-1,d));
+ return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null;
+}
+function parseDate(v){
+ if(!v) return null;
+ const s=String(v).trim();
+ let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/);
+ if(m)return utcDate(+m[1],+m[2],+m[3]);
+ // Mercury exports: MM-DD-YYYY (explicit month first).
+ m=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s.*)?$/);
+ if(m)return utcDate(+m[3],+m[1],+m[2]);
+ // US Shopify/bank exports: MM/DD/YYYY (explicit, no engine/timezone guessing).
+ m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:\s.*)?$/);
+ if(m){let y=+m[3];if(y<100)y+=2000;return utcDate(y,+m[1],+m[2])}
+ const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+ m=s.match(/^(\d{1,2})[- ]([A-Za-z]{3,9})[- ](\d{4})$/);
+ if(m){const mon=months[m[2].slice(0,4).toLowerCase()]||months[m[2].slice(0,3).toLowerCase()];
+  return mon?utcDate(+m[3],mon,+m[1]):null}
+ // US bank exports: Nov 03, 2026 / November 3 2026.
+ m=s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?:\s.*)?$/);
+ if(m){const mon=months[m[1].slice(0,4).toLowerCase()]||months[m[1].slice(0,3).toLowerCase()];
+  return mon?utcDate(+m[3],mon,+m[2]):null}
+ return null;
+}
+function daysBetween(a,b){return Math.round((b-a)/86400000)}
+function monthKey(d){return d?d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'):''}
+function addIssue(map,type){map[type]=(map[type]||0)+1}
+function moneyOr0(v){const n=parseMoney(v);return Number.isNaN(n)?0:n}
+function round2(n){return Math.round(n*100)/100}
+function settlementRow(r,i){
+ return {index:i,id:pick(r,'payout_id').trim(),date:parseDate(pick(r,'payout_date')),
+  txDate:parseDate(pick(r,'transaction_date')),type:pick(r,'transaction_type').trim().toLowerCase(),
+  orderId:pick(r,'order_id').trim(),net:parseMoney(pick(r,'net_payout')),
+  gross:parseMoney(pick(r,'gross_sales')),refundsRaw:parseMoney(pick(r,'refunds')),
+  feesRaw:parseMoney(pick(r,'fees')),feeReversalsRaw:parseMoney(pick(r,'fee_reversals')),
+  adjustmentsRaw:parseMoney(pick(r,'adjustments')),reservedRaw:parseMoney(pick(r,'reserved_funds')),
+  retriedRaw:parseMoney(pick(r,'retried_amount')),amount:parseMoney(pick(r,'transaction_amount')),
+  status:pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_'),currency:pick(r,'currency').toUpperCase()};
+}
+function normalizedSummary(r,duplicate){
+ const cross=r.txDate&&r.date&&monthKey(r.txDate)!==monthKey(r.date);
+ const isRefund=/refund|return/.test(r.type);
+ const isFeeReversal=/fee.*(reversal|refund)|reversal.*fee/.test(r.type);
+ const isAdjustment=/adjustment|chargeback|dispute/.test(r.type);
+ let gross=r.gross,refunds=Math.abs(r.refundsRaw||0),fees=Math.abs(r.feesRaw||0);
+ let feeReversals=Math.abs(r.feeReversalsRaw||0),adjustments=r.adjustmentsRaw||0;
+ if(isFeeReversal){
+  if(!feeReversals)feeReversals=Math.abs((!Number.isNaN(r.amount)?r.amount:r.net)||0);
+  fees=0;
+ }else if(isRefund){
+  if(!refunds)refunds=Math.abs((!Number.isNaN(r.amount)?r.amount:r.net)||0);
+  // On a refund row a negative Fee is the returned processing fee.
+  if(r.feesRaw<0){feeReversals+=Math.abs(r.feesRaw);fees=0}
+ }else if(isAdjustment){
+  if(Number.isNaN(r.adjustmentsRaw))adjustments=(!Number.isNaN(r.amount)?r.amount:r.net)||0;
+ }else if(r.type&&Number.isNaN(gross)&&!Number.isNaN(r.amount)){
+  gross=r.amount;
+ }
+ // On charge/summary rows a negative Fee is just signed fee deduction,
+ // never by itself a fee reversal.
+ return {...r,gross,duplicate:!!duplicate,detailCount:1,refunds,fees,feeReversals,adjustments,
+  reservedFunds:r.reservedRaw||0,retriedAmount:r.retriedRaw||0,
+  crossRefunds:cross?refunds:0,crossFeeReversals:cross?feeReversals:0,matched:null};
+}
+function aggregateSettlements(rows,issues){
+ const groups=new Map();
+ rows.forEach(r=>{
+  if(!r.id){
+   r.synthetic=true;
+   r.id='__placeholder_'+(r.date?monthKey(r.date)+'-'+String(r.date.getUTCDate()).padStart(2,'0'):'nodate')+'_'+r.index;
+  }
+  const key=r.id;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ });
+ const out=[];
+ for(const group of groups.values()){
+  const first=group[0];
+  const signature=r=>[r.id,r.date?.getTime(),r.txDate?.getTime(),r.type,r.orderId,r.net,r.gross,r.refundsRaw,r.feesRaw,r.feeReversalsRaw,r.adjustmentsRaw,r.reservedRaw,r.retriedRaw,r.amount,r.currency].join('|');
+  const exactDuplicate=group.length>1&&group.every(r=>signature(r)===signature(first));
+  const detailSignals=group.some(r=>r.type||r.orderId)||new Set(group.map(r=>r.txDate?.getTime()).filter(Boolean)).size>1;
+  if(group.length===1||exactDuplicate||!detailSignals){
+   group.forEach((r,i)=>out.push(normalizedSummary(r,i>0&&!r.synthetic)));
+   if(exactDuplicate)for(let i=1;i<group.length;i++)addIssue(issues,'duplicate_payout');
+   else if(group.length>1&&first.id)for(let i=1;i<group.length;i++)addIssue(issues,'duplicate_payout');
+   continue;
+  }
+  // Payout Transactions detail: aggregate every transaction under its payout_id.
+  const agg={index:first.index,id:first.id,date:first.date,txDate:null,type:'detail',orderId:'',
+   net:0,gross:0,refunds:0,fees:0,feeReversals:0,adjustments:0,reservedFunds:0,retriedAmount:0,crossRefunds:0,crossFeeReversals:0,
+   currency:first.currency,duplicate:false,detailCount:group.length,matched:null,hasGross:false,missingNet:false};
+  const currencies=new Set(group.map(r=>r.currency).filter(Boolean));
+  if(currencies.size>1)agg.currency='__MIXED__';
+  group.forEach(r=>{
+   if(Number.isNaN(r.net))agg.missingNet=true;else agg.net+=r.net;
+   const cross=r.txDate&&agg.date&&monthKey(r.txDate)!==monthKey(agg.date);
+   const type=r.type;
+   const isRefund=/refund|return/.test(type);
+   const isFeeReversal=/fee.*(reversal|refund)|reversal.*fee/.test(type);
+   const isAdjustment=/adjustment|chargeback|dispute|reserve/.test(type);
+   let refund=0,feeRev=0;
+   agg.reservedFunds+=r.reservedRaw||0;
+   agg.retriedAmount+=r.retriedRaw||0;
+   if(isFeeReversal){
+    feeRev=Math.abs(!Number.isNaN(r.feeReversalsRaw)?r.feeReversalsRaw:(!Number.isNaN(r.amount)?r.amount:r.net)||0);
+   }else if(isRefund){
+    refund=Math.abs(!Number.isNaN(r.refundsRaw)?r.refundsRaw:(!Number.isNaN(r.amount)?r.amount:r.net)||0);
+    if(r.feesRaw<0)feeRev=Math.abs(r.feesRaw);else if(r.feesRaw>0)agg.fees+=r.feesRaw;
+    if(r.feeReversalsRaw)feeRev+=Math.abs(r.feeReversalsRaw);
+   }else if(isAdjustment){
+    // A reserve row already counted via Reserved Funds must not double-count.
+    if(!(/reserve/.test(type)&&r.reservedRaw))
+     agg.adjustments+=!Number.isNaN(r.adjustmentsRaw)?r.adjustmentsRaw:(!Number.isNaN(r.amount)?r.amount:r.net)||0;
+   }else{
+    const gross=!Number.isNaN(r.gross)?r.gross:(!Number.isNaN(r.amount)&&type?r.amount:NaN);
+    if(!Number.isNaN(gross)){agg.gross+=gross;agg.hasGross=true}
+    refund=Math.abs(r.refundsRaw||0);
+    // Negative Fee on charge/other rows is signed fee deduction, not reversal.
+    agg.fees+=Math.abs(r.feesRaw||0);
+    feeRev+=Math.abs(r.feeReversalsRaw||0);
+    agg.adjustments+=r.adjustmentsRaw||0;
+   }
+   agg.refunds+=refund;agg.feeReversals+=feeRev;
+   if(cross){agg.crossRefunds+=refund;agg.crossFeeReversals+=feeRev}
+  });
+  ['net','gross','refunds','fees','feeReversals','adjustments','reservedFunds','retriedAmount','crossRefunds','crossFeeReversals'].forEach(k=>agg[k]=round2(agg[k]));
+  if(!agg.hasGross)agg.gross=NaN;
+  if(agg.missingNet)agg.net=NaN;
+  out.push(agg);
+ }
+ return out;
+}
+function explicitOtherReference(deposit,settlement,allIds){
+ // Bank-internal trace/reference tokens (ACH-20261104, TRN_998123, REF-001122)
+ // must not block fallback. Block only a known other payout_id from this file.
+ const ref=deposit.reference.trim();
+ const desc=deposit.description||'';
+ for(const id of allIds){
+  if(!id||id.toLowerCase()===settlement.id.toLowerCase())continue;
+  if(ref.toLowerCase()===id.toLowerCase())return true;
+  const esc=id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const token=new RegExp('(^|[^A-Za-z0-9_-])'+esc+'($|[^A-Za-z0-9_-])','i');
+  if(token.test(ref)||token.test(desc))return true;
+ }
+ return false;
+}
+function analyze(settlementRows,bankRows){
+ if(settlementRows.length>20000)throw new Error('结算明细超过 20,000 行，请先拆分到 1 个月后重试。');
+ if(bankRows.length>5000)throw new Error('银行到账超过 5,000 行，请只保留平台入账后重试。');
+ const months=new Set(settlementRows.filter(r=>['','paid','sent','completed','complete','settled','success','successful','posted'].includes(pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_'))).map(r=>monthKey(parseDate(pick(r,'payout_date')))).filter(Boolean));
+ if(months.size>1)throw new Error('免费版只检查 1 个自然月；检测到多个结算月份，请拆分后重试。');
+ const issues={};const details=[];
+ const PAID_OK=new Set(['','paid','sent','completed','complete','settled','success','successful','posted']);
+ const allSettlementRows=settlementRows.map(settlementRow);
+ const paidRows=allSettlementRows.filter(r=>PAID_OK.has(r.status));
+ const skippedSettlement=allSettlementRows.length-paidRows.length;
+ if(skippedSettlement)issues.skipped_non_paid_payout=skippedSettlement;
+ const settlements=aggregateSettlements(paidRows,issues);
+ if(settlements.length>2000)throw new Error('免费版聚合后最多 2,000 笔 payout；12 个月完整处理属于付费修复包。');
+ let skippedDeposits=0;
+ const deposits=[];
+ bankRows.forEach((r,i)=>{
+  const status=pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_');
+  const hasDebit=Object.prototype.hasOwnProperty.call(r,'debit')||Object.prototype.hasOwnProperty.call(r,'debit_amount');
+  const hasCredit=Object.prototype.hasOwnProperty.call(r,'credit')||Object.prototype.hasOwnProperty.call(r,'credit_amount')||Object.prototype.hasOwnProperty.call(r,'credits');
+  let amount;
+  if(hasDebit||hasCredit){
+   const credit=parseMoney(pick(r,'credit')),debit=parseMoney(pick(r,'debit'));
+   if(Number.isNaN(credit)&&Number.isNaN(debit))amount=NaN;
+   else if((Number.isNaN(credit)||credit===0)&&!Number.isNaN(debit)&&debit!==0){skippedDeposits++;return}
+   else amount=round2((Number.isNaN(credit)?0:credit)-Math.abs(Number.isNaN(debit)?0:debit));
+  }else amount=parseMoney(pick(r,'amount'));
+  if(status&&!PAID_OK.has(status)){skippedDeposits++;return}
+  deposits.push({index:i,date:parseDate(pick(r,'deposit_date')),amount,
+   reference:pick(r,'reference'),description:pick(r,'description'),currency:pick(r,'currency').toUpperCase(),matched:null});
+ });
+ if(skippedDeposits)issues.skipped_non_sent_deposit=skippedDeposits;
+ settlements.forEach(s=>{
+  if(!s.date||Number.isNaN(s.net)){addIssue(issues,'missing_field');details.push({type:'missing_field',side:'settlement',index:s.index})}
+  if(s.net<0) addIssue(issues,'negative_payout');
+  if(s.crossRefunds>0) addIssue(issues,'cross_period_refund');
+  if(s.crossFeeReversals>0) addIssue(issues,'fee_reversal');
+  if(!Number.isNaN(s.gross)&&!Number.isNaN(s.net)&&Math.abs((s.gross-s.refunds-s.fees+s.feeReversals+s.adjustments+(s.reservedFunds||0)+(s.retriedAmount||0))-s.net)>0.01)addIssue(issues,'settlement_math_mismatch');
+ });
+ deposits.forEach(d=>{
+  if(!d.date||Number.isNaN(d.amount)){addIssue(issues,'missing_field');details.push({type:'missing_field',side:'bank',index:d.index})}
+ });
+ const seenRef=new Set();
+ deposits.forEach(d=>{const ref=d.reference.trim();if(ref){if(seenRef.has(ref))addIssue(issues,'duplicate_reference');seenRef.add(ref)}});
+ settlements.forEach(s=>{
+  if(s.synthetic||s.duplicate||Number.isNaN(s.net))return;
+  const esc=s.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const token=new RegExp('(^|[^A-Za-z0-9_-])'+esc+'($|[^A-Za-z0-9_-])','i');
+  const d=deposits.find(x=>!x.matched&&(x.reference.trim().toLowerCase()===s.id.toLowerCase()||token.test(x.description)));
+  if(d){s.matched=d;d.matched=s;
+   if(Math.abs(s.net-d.amount)>0.01)addIssue(issues,'amount_mismatch');
+   if(s.date&&d.date&&daysBetween(s.date,d.date)>5)addIssue(issues,'late_deposit');
+   if(s.date&&d.date&&daysBetween(s.date,d.date)<0)addIssue(issues,'early_deposit');
+   if(s.currency&&d.currency&&s.currency!==d.currency)addIssue(issues,'currency_mismatch');
+  }
+ });
+ const allIds=settlements.filter(s=>!s.synthetic).map(s=>s.id).filter(Boolean);
+ settlements.forEach(s=>{
+  if(s.matched||s.duplicate||Number.isNaN(s.net)||!s.date)return;
+  const candidates=deposits.filter(d=>!d.matched&&!explicitOtherReference(d,s,allIds)&&Math.abs(d.amount-s.net)<=0.01&&d.date&&daysBetween(s.date,d.date)>=0&&daysBetween(s.date,d.date)<=5&&(!s.currency||!d.currency||s.currency===d.currency));
+  if(candidates.length===1){const d=candidates[0];s.matched=d;d.matched=s;
+   if(s.currency&&d.currency&&s.currency!==d.currency)addIssue(issues,'currency_mismatch');
+  }else if(candidates.length>1){addIssue(issues,'ambiguous_match')}
+ });
+ settlements.forEach(s=>{if(!s.matched&&!s.duplicate&&s.id&&!Number.isNaN(s.net))addIssue(issues,'unmatched_payout')});
+ deposits.forEach(d=>{if(!d.matched&&!Number.isNaN(d.amount))addIssue(issues,'unmatched_deposit')});
+ const settlementTotal=round2(settlements.reduce((a,s)=>a+(Number.isNaN(s.net)?0:s.net),0));
+ const bankTotal=round2(deposits.reduce((a,d)=>a+(Number.isNaN(d.amount)?0:d.amount),0));
+ const currencies=new Set([...settlements.map(s=>s.currency),...deposits.map(d=>d.currency)].filter(c=>c&&c!=='__MIXED__'));
+ if(currencies.size>1||settlements.some(s=>s.currency==='__MIXED__'))addIssue(issues,'mixed_currency');
+ const matched=settlements.filter(s=>s.matched).length;
+ const eligible=settlements.filter(s=>!s.duplicate&&s.id&&!Number.isNaN(s.net)).length;
+ const cleanMatched=settlements.filter(s=>s.matched&&Math.abs(s.net-s.matched.amount)<=0.01&&(!s.currency||!s.matched.currency||s.currency===s.matched.currency)).length;
+ const issueTotal=Object.entries(issues).filter(([t])=>!t.startsWith('skipped_')).reduce((a,[,b])=>a+b,0);
+ return {settlementTotal,bankTotal,difference:round2(settlementTotal-bankTotal),
+  settlementCount:settlements.length,settlementRowCount:settlementRows.length,depositCount:deposits.length,matched,
+  matchRate:eligible?matched/eligible:0,eligible,cleanMatched,skippedSettlement,skippedDeposits,currency:currencies.size===1?[...currencies][0]:'',issues,issueTotal,
+  issueTitles:Object.entries(issues).map(([type,count])=>({type,title:ISSUE_TITLES[type]||type,count}))};
+}
+const DEMO_SETTLEMENTS=`payout_id,payout_date,transaction_date,gross_sales,refunds,fees,fee_reversals,adjustments,net_payout,currency
+PO-1001,2026-11-03,2026-11-01,1200.00,0.00,34.80,0.00,0.00,1165.20,USD
+PO-1002,2026-11-06,2026-11-04,860.50,45.00,24.95,1.31,0.00,791.86,USD
+PO-1003,2026-11-10,2026-10-29,540.00,120.00,15.66,3.48,0.00,407.82,USD
+PO-1004,2026-11-13,2026-11-11,2100.00,0.00,60.90,0.00,-12.00,2027.10,USD
+PO-1005,2026-11-17,2026-11-15,730.25,0.00,21.18,0.00,0.00,709.07,USD
+PO-1006,2026-11-20,2026-11-18,980.00,80.00,28.42,2.32,0.00,873.90,USD
+PO-1007,2026-11-24,2026-11-22,410.00,0.00,11.89,0.00,0.00,398.11,USD
+PO-1007,2026-11-24,2026-11-22,410.00,0.00,11.89,0.00,0.00,398.11,USD
+PO-1008,2026-11-27,2026-11-25,1500.00,0.00,43.50,0.00,0.00,1456.50,USD`;
+const DEMO_BANK=`deposit_date,amount,reference,description,currency
+2026-11-04,1165.20,PO-1001,Shopify payout,USD
+2026-11-07,791.86,PO-1002,Shopify payout,USD
+2026-11-11,407.82,PO-1003,Shopify payout,USD
+2026-11-14,2027.10,PO-1004,Shopify payout,USD
+2026-11-18,700.07,PO-1005,Shopify payout,USD
+2026-11-21,873.90,PO-1006,Shopify payout,USD
+2026-11-25,398.11,PO-1007,Shopify payout,USD
+2026-11-28,250.00,UNKNOWN-88,Unidentified deposit,USD`;
+const api={parseCSV,analyze,parseMoney,parseDate,ISSUE_TITLES,DEMO_SETTLEMENTS,DEMO_BANK,CONTACT_CONFIG};
+if(typeof globalThis!=='undefined')globalThis.HistoryRecon=api;
+if(typeof document==='undefined')return;
+let settlementText='',bankText='';
+const $=id=>document.getElementById(id);
+function money(n,currency){return (currency?currency+' ':'')+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function refresh(){ $('runBtn').disabled=!(settlementText&&bankText); }
+async function loadFile(file,kind){
+ if(!file)return;
+ const text=await file.text();
+ if(kind==='settlement'){settlementText=text;$('settlementName').textContent=file.name}
+ else{bankText=text;$('bankName').textContent=file.name}
+ refresh();
+}
+$('settlementFile').addEventListener('change',e=>loadFile(e.target.files[0],'settlement'));
+$('bankFile').addEventListener('change',e=>loadFile(e.target.files[0],'bank'));
+[['settlementDrop','settlement'],['bankDrop','bank']].forEach(([id,kind])=>{
+ const el=$(id);
+ el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag')});
+ el.addEventListener('dragleave',()=>el.classList.remove('drag'));
+ el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag');loadFile(e.dataTransfer.files[0],kind)});
+});
+$('demoBtn').addEventListener('click',()=>{
+ settlementText=DEMO_SETTLEMENTS;bankText=DEMO_BANK;
+ $('settlementName').textContent='虚构样例 settlements-2026-11.csv';
+ $('bankName').textContent='虚构样例 bank-deposits-2026-11.csv';refresh();run();
+});
+$('clearBtn').addEventListener('click',()=>{
+ settlementText='';bankText='';$('settlementFile').value='';$('bankFile').value='';
+ $('settlementName').textContent='尚未选择文件';$('bankName').textContent='尚未选择文件';
+ $('resultBox').style.display='none';$('errorBox').style.display='none';refresh();
+});
+function run(){
+ const err=$('errorBox');err.style.display='none';
+ try{
+  const sRows=parseCSV(settlementText),bRows=parseCSV(bankText);
+  if(!sRows.length||!bRows.length)throw new Error('CSV 没有数据行，请检查表头和内容。');
+  const r=analyze(sRows,bRows);
+  $('mSettlement').textContent=money(r.settlementTotal,r.currency);
+  $('mBank').textContent=money(r.bankTotal,r.currency);
+  $('mDiff').textContent=money(r.difference,r.currency);
+  $('mIssues').textContent=r.issueTotal;
+  $('matchLine').textContent=`共 ${r.settlementCount} 笔 payout、${r.depositCount} 笔银行入账；已匹配 ${r.matched}/${r.eligible} 笔（干净匹配 ${r.cleanMatched} 笔），匹配率 ${(r.matchRate*100).toFixed(1)}%。${(r.skippedSettlement||r.skippedDeposits)?`已跳过非 paid payout ${r.skippedSettlement||0} 行、非 Sent/借方银行行 ${r.skippedDeposits||0} 行（不计差额）。`:''}免费版隐藏逐笔明细。`;
+  $('issueList').innerHTML=r.issueTitles.length?r.issueTitles.map(x=>`<div class="issue"><b>${x.title}</b><span class="count">${x.count} 处</span></div>`).join(''):'<div class="issue"><b>未发现异常</b><span class="count">0 处</span></div>';
+  $('resultBox').style.display='block';
+  $('resultBox').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){err.textContent='检查失败：'+e.message;err.style.display='block'}
+}
+$('runBtn').addEventListener('click',run);
+(function renderContact(){
+ const box=$('contactBox');const url=String(CONTACT_CONFIG.url||'').trim();
+ const label=String(CONTACT_CONFIG.label||'').trim()||'联系我们解锁完整修复包';
+ if(/^(https:\/\/|mailto:)/i.test(url)){
+  const a=document.createElement('a');a.href=url;a.textContent=label;a.className='primary';
+  a.style.cssText='display:inline-block;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:750;text-decoration:none';
+  if(/^https:/i.test(url)){a.target='_blank';a.rel='noopener noreferrer'}
+  box.appendChild(a);
+ }else{
+  const b=document.createElement('button');b.className='ghost';b.disabled=true;b.textContent='联系入口待配置';
+  box.appendChild(b);
+ }
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>历史补账差异审计｜免费查 1 个月</title>
+<title>Historical Payout Check | Free 1-Month Difference Audit</title>
 <style>
 :root{--bg:#0f172a;--card:#fff;--ink:#172033;--muted:#64748b;--brand:#0f766e;--brand2:#14b8a6;--warn:#b45309;--bad:#b91c1c;--line:#e2e8f0;--soft:#f0fdfa}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#0f172a,#134e4a);color:var(--ink)}
@@ -24,69 +24,69 @@ details{margin-top:20px;color:#334155}code{background:#f1f5f9;padding:2px 6px;bo
 <main class="wrap">
 <section class="hero">
 <div class="eyebrow">Historical Payout Reconciliation Audit</div>
-<h1>补 12 个月账之前，<br>先免费查 1 个月差在哪。</h1>
-<p class="sub">上传平台结算 CSV 和银行到账 CSV，立即看到总差额、匹配率和异常问题。文件只在你的浏览器本地解析，不上传服务器。</p>
-<div class="trust"><span class="pill">离线单文件</span><span class="pill">不索取登录凭据</span><span class="pill">不自动写入会计系统</span><span class="pill">一次性修复包，不是订阅</span></div>
+<h1>Before you clean up 12 months,<br>check 1 month for free.</h1>
+<p class="sub">Upload your payout CSV and bank deposit CSV to see the total difference, match rate, and anomaly titles. Files are parsed locally in your browser — nothing is uploaded.</p>
+<div class="trust"><span class="pill">Offline single file</span><span class="pill">No store or bank login</span><span class="pill">No auto-posting to accounting</span><span class="pill">One-time repair pack, not a subscription</span></div>
 </section>
 
 <section class="card">
 <div class="grid">
 <div class="drop" id="settlementDrop">
-<h2>1. 平台结算 CSV</h2>
-<p>支持 Shopify Payouts 汇总（<code>Charges / Refunds / Fees / Adjustments / Reserved Funds / Retried Amount / Total</code>，无 payout 编号也可）与 Payout Transactions 明细（按 payout 编号自动聚合）。必填：结算日期、净结算/Total。</p>
+<h2>1. Payout / settlement CSV</h2>
+<p>Supports Shopify Payouts summary (<code>Charges / Refunds / Fees / Adjustments / Reserved Funds / Retried Amount / Total</code>, payout ID optional) and Payout Transactions detail (auto-aggregated by payout ID). Required: payout date and net payout / Total.</p>
 <input id="settlementFile" type="file" accept=".csv,text/csv">
-<div class="file" id="settlementName">尚未选择文件</div>
+<div class="file" id="settlementName">No file selected</div>
 </div>
 <div class="drop" id="bankDrop">
-<h2>2. 银行到账 CSV</h2>
-<p>必填：<code>deposit_date</code>、<code>amount</code><br>可选：<code>reference</code>、<code>description</code>。引用里有 payout 编号时匹配最准。请只保留平台入账，不要上传含工资、房租等全量流水。</p>
+<h2>2. Bank deposit CSV</h2>
+<p>Required: <code>deposit_date</code>, <code>amount</code> (or Debit/Credit columns)<br>Optional: <code>reference</code>, <code>description</code>. Matching is most accurate when the reference contains the payout ID. Keep only platform deposits — do not include payroll, rent, or your full bank feed.</p>
 <input id="bankFile" type="file" accept=".csv,text/csv">
-<div class="file" id="bankName">尚未选择文件</div>
+<div class="file" id="bankName">No file selected</div>
 </div>
 </div>
 <div class="actions">
-<button class="primary" id="runBtn" disabled>免费检查这 1 个月</button>
-<button class="ghost" id="demoBtn">载入虚构样例</button>
-<button class="ghost" id="clearBtn">清空</button>
+<button class="primary" id="runBtn" disabled>Check this month for free</button>
+<button class="ghost" id="demoBtn">Load demo data</button>
+<button class="ghost" id="clearBtn">Clear</button>
 </div>
-<p class="note">支持逗号、分号、Tab 分隔；支持中英文字段别名。免费结果只显示差额、异常数量和问题标题，不展示逐笔明细。</p>
+<p class="note">Comma, semicolon, and tab delimiters supported, with English and Chinese header aliases. The free result shows only the difference, anomaly count, and issue titles — no line-by-line detail.</p>
 <div class="error" id="errorBox"></div>
 
 <div class="result" id="resultBox">
 <div class="metrics">
-<div class="metric"><small>结算净额</small><strong id="mSettlement">—</strong></div>
-<div class="metric"><small>银行到账</small><strong id="mBank">—</strong></div>
-<div class="metric diff"><small>总差额（结算－到账）</small><strong id="mDiff">—</strong></div>
-<div class="metric"><small>异常总数</small><strong id="mIssues">—</strong></div>
+<div class="metric"><small>Net payouts</small><strong id="mSettlement">—</strong></div>
+<div class="metric"><small>Bank deposits</small><strong id="mBank">—</strong></div>
+<div class="metric diff"><small>Total difference (payouts − deposits)</small><strong id="mDiff">—</strong></div>
+<div class="metric"><small>Total anomalies</small><strong id="mIssues">—</strong></div>
 </div>
 <p class="note" id="matchLine"></p>
 <div class="issues" id="issueList"></div>
 <div class="lock">
-<h2>完整修复包解锁 12 个月</h2>
-<p>免费检查告诉你“差多少、问题有几类”；付费包交付逐笔怎么修。</p>
-<div class="price">US$149 <span style="font-size:16px;color:#cbd5e1">探针价假设 · 一次性</span></div>
+<h2>Unlock the full 12-month repair pack</h2>
+<p>The free check tells you how much is off and what kinds of issues exist. The paid pack shows how to fix each payout.</p>
+<div class="price">US$149 <span style="font-size:16px;color:#cbd5e1">probe price · one-time</span></div>
 <ul>
-<li>12 个月 payout 级修复工作簿</li>
-<li>跨期退款 / 手续费冲回清单</li>
-<li>QBO / Xero 汇总分录草案</li>
-<li>异常登记、字段映射与会计复核清单</li>
+<li>12-month payout-level repair workbook</li>
+<li>Cross-period refund / fee-reversal register</li>
+<li>QBO / Xero summary-entry drafts</li>
+<li>Anomaly register, field mapping, and accountant review checklist</li>
 </ul>
 <div id="contactBox"></div>
-<p id="unlockMsg">探针阶段尚未收费。CSV 只在本页本地解析，不会随联系入口发送；点击外部联系入口将离开本页，请勿发送未脱敏财务文件。</p>
+<p id="unlockMsg">Probe stage — not charging yet. Your CSV files are parsed locally on this page and are never sent with the contact link. Please do not email raw, unredacted financial files.</p>
 </div>
 </div>
 
 <details>
-<summary>字段格式与限制</summary>
-<p>结算表至少包含结算日期、净结算金额，payout 编号可选（无编号时按日期和行号生成内部占位）；银行表至少包含到账日期、到账金额。无 payout 引用时，只在金额相等、到账日在结算后 0–5 天且候选唯一时自动匹配；银行自带流水号不拦截兜底。结果是补账审计草案，不替代会计或税务意见。</p>
+<summary>Field formats and limits</summary>
+<p>The payout file needs at least a payout date and net amount; payout ID is optional. The bank file needs at least a deposit date and amount. Without a payout reference, auto-matching only happens when the amount matches exactly, the deposit lands 0–5 days after the payout, and the candidate is unique. This is a cleanup audit draft, not accounting or tax advice.</p>
 </details>
 </section>
-<footer>本地解析 · 刷新即清空 · 样例数据全部虚构</footer>
+<footer>Parsed locally · Refresh clears everything · Demo data is fictional</footer>
 </main>
 <script>
 (function(){
 'use strict';
-const CONTACT_CONFIG={label:'邮件询价完整修复包',url:'mailto:wenruic2@gmail.com?subject=12-Month%20Payout%20Repair%20Pack%20Inquiry'};
+const CONTACT_CONFIG={label:'Email us about the repair pack',url:'mailto:wenruic2@gmail.com?subject=12-Month%20Payout%20Repair%20Pack%20Inquiry'};
 const ALIASES={
  payout_id:['payout_id','payout id','payout','settlement_id','settlement id','id','结算单号','批次号','结算编号'],
  payout_date:['payout_date','payout date','settlement_date','settlement date','结算日期','结算日'],
@@ -112,23 +112,23 @@ const ALIASES={
  currency:['currency','curr','币种','货币']
 };
 const ISSUE_TITLES={
- unmatched_payout:'有 payout 未找到银行到账',
- unmatched_deposit:'有银行入账无法识别来源',
- amount_mismatch:'payout 与银行到账金额不一致',
- duplicate_payout:'结算表存在重复 payout 编号',
- duplicate_reference:'银行表存在重复引用编号',
- missing_field:'关键字段缺失或金额无法解析',
- cross_period_refund:'存在跨期退款，需要单独拆分',
- fee_reversal:'存在手续费冲回，需要单独拆分',
- negative_payout:'存在负数净结算',
- late_deposit:'到账延迟超过 5 天',
- early_deposit:'银行到账早于结算日期',
- settlement_math_mismatch:'结算内部金额勾稽不一致',
- mixed_currency:'文件包含多个币种，不能直接相加',
- currency_mismatch:'结算与银行币种不一致',
- ambiguous_match:'无引用且候选不唯一，无法安全匹配',
- skipped_non_paid_payout:'非 paid 状态 payout 已跳过（不计差额）',
- skipped_non_sent_deposit:'非 Sent/借方银行行已跳过（不计到账）'
+ unmatched_payout:'Payout with no matching bank deposit',
+ unmatched_deposit:'Bank deposit with unidentified source',
+ amount_mismatch:'Payout amount differs from bank deposit',
+ duplicate_payout:'Duplicate payout ID in settlement file',
+ duplicate_reference:'Duplicate reference in bank file',
+ missing_field:'Missing key field or unparsable amount',
+ cross_period_refund:'Cross-period refund needs separate split',
+ fee_reversal:'Fee reversal needs separate split',
+ negative_payout:'Negative net payout',
+ late_deposit:'Deposit arrived more than 5 days late',
+ early_deposit:'Bank deposit before payout date',
+ settlement_math_mismatch:'Settlement internal math does not tie out',
+ mixed_currency:'Multiple currencies in file — cannot add directly',
+ currency_mismatch:'Payout and bank currencies differ',
+ ambiguous_match:'No reference and multiple candidates — cannot match safely',
+ skipped_non_paid_payout:'Non-paid payouts skipped (excluded from difference)',
+ skipped_non_sent_deposit:'Non-Sent / debit bank rows skipped (excluded from deposits)'
 };
 function normHeader(s){return String(s||'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[\s-]+/g,'_')}
 function detectDelimiter(firstLine){
@@ -333,10 +333,10 @@ function explicitOtherReference(deposit,settlement,allIds){
  return false;
 }
 function analyze(settlementRows,bankRows){
- if(settlementRows.length>20000)throw new Error('结算明细超过 20,000 行，请先拆分到 1 个月后重试。');
- if(bankRows.length>5000)throw new Error('银行到账超过 5,000 行，请只保留平台入账后重试。');
+ if(settlementRows.length>20000)throw new Error('Settlement detail exceeds 20,000 rows. Split it to 1 month and try again.');
+ if(bankRows.length>5000)throw new Error('Bank deposits exceed 5,000 rows. Keep only platform deposits and try again.');
  const months=new Set(settlementRows.filter(r=>['','paid','sent','completed','complete','settled','success','successful','posted'].includes(pick(r,'status').trim().toLowerCase().replace(/[\s-]+/g,'_'))).map(r=>monthKey(parseDate(pick(r,'payout_date')))).filter(Boolean));
- if(months.size>1)throw new Error('免费版只检查 1 个自然月；检测到多个结算月份，请拆分后重试。');
+ if(months.size>1)throw new Error('The free version checks only 1 calendar month. Multiple payout months detected — split the file and try again.');
  const issues={};const details=[];
  const PAID_OK=new Set(['','paid','sent','completed','complete','settled','success','successful','posted']);
  const allSettlementRows=settlementRows.map(settlementRow);
@@ -344,7 +344,7 @@ function analyze(settlementRows,bankRows){
  const skippedSettlement=allSettlementRows.length-paidRows.length;
  if(skippedSettlement)issues.skipped_non_paid_payout=skippedSettlement;
  const settlements=aggregateSettlements(paidRows,issues);
- if(settlements.length>2000)throw new Error('免费版聚合后最多 2,000 笔 payout；12 个月完整处理属于付费修复包。');
+ if(settlements.length>2000)throw new Error('Free version allows up to 2,000 aggregated payouts. Full 12-month processing is part of the paid repair pack.');
  let skippedDeposits=0;
  const deposits=[];
  bankRows.forEach((r,i)=>{
@@ -453,41 +453,41 @@ $('bankFile').addEventListener('change',e=>loadFile(e.target.files[0],'bank'));
 });
 $('demoBtn').addEventListener('click',()=>{
  settlementText=DEMO_SETTLEMENTS;bankText=DEMO_BANK;
- $('settlementName').textContent='虚构样例 settlements-2026-11.csv';
- $('bankName').textContent='虚构样例 bank-deposits-2026-11.csv';refresh();run();
+ $('settlementName').textContent='Demo settlements-2026-11.csv';
+ $('bankName').textContent='Demo bank-deposits-2026-11.csv';refresh();run();
 });
 $('clearBtn').addEventListener('click',()=>{
  settlementText='';bankText='';$('settlementFile').value='';$('bankFile').value='';
- $('settlementName').textContent='尚未选择文件';$('bankName').textContent='尚未选择文件';
+ $('settlementName').textContent='No file selected';$('bankName').textContent='No file selected';
  $('resultBox').style.display='none';$('errorBox').style.display='none';refresh();
 });
 function run(){
  const err=$('errorBox');err.style.display='none';
  try{
   const sRows=parseCSV(settlementText),bRows=parseCSV(bankText);
-  if(!sRows.length||!bRows.length)throw new Error('CSV 没有数据行，请检查表头和内容。');
+  if(!sRows.length||!bRows.length)throw new Error('CSV has no data rows. Check the headers and contents.');
   const r=analyze(sRows,bRows);
   $('mSettlement').textContent=money(r.settlementTotal,r.currency);
   $('mBank').textContent=money(r.bankTotal,r.currency);
   $('mDiff').textContent=money(r.difference,r.currency);
   $('mIssues').textContent=r.issueTotal;
-  $('matchLine').textContent=`共 ${r.settlementCount} 笔 payout、${r.depositCount} 笔银行入账；已匹配 ${r.matched}/${r.eligible} 笔（干净匹配 ${r.cleanMatched} 笔），匹配率 ${(r.matchRate*100).toFixed(1)}%。${(r.skippedSettlement||r.skippedDeposits)?`已跳过非 paid payout ${r.skippedSettlement||0} 行、非 Sent/借方银行行 ${r.skippedDeposits||0} 行（不计差额）。`:''}免费版隐藏逐笔明细。`;
-  $('issueList').innerHTML=r.issueTitles.length?r.issueTitles.map(x=>`<div class="issue"><b>${x.title}</b><span class="count">${x.count} 处</span></div>`).join(''):'<div class="issue"><b>未发现异常</b><span class="count">0 处</span></div>';
+  $('matchLine').textContent=`${r.settlementCount} payouts, ${r.depositCount} bank deposits; matched ${r.matched}/${r.eligible} (clean matches ${r.cleanMatched}), match rate ${(r.matchRate*100).toFixed(1)}%.${(r.skippedSettlement||r.skippedDeposits)?` Skipped ${r.skippedSettlement||0} non-paid payout rows and ${r.skippedDeposits||0} non-Sent/debit bank rows (excluded from the difference).`:''} Line-by-line detail is hidden in the free version.`;
+  $('issueList').innerHTML=r.issueTitles.length?r.issueTitles.map(x=>`<div class="issue"><b>${x.title}</b><span class="count">${x.count}</span></div>`).join(''):'<div class="issue"><b>No anomalies found</b><span class="count">0</span></div>';
   $('resultBox').style.display='block';
   $('resultBox').scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){err.textContent='检查失败：'+e.message;err.style.display='block'}
+ }catch(e){err.textContent='Check failed: '+e.message;err.style.display='block'}
 }
 $('runBtn').addEventListener('click',run);
 (function renderContact(){
  const box=$('contactBox');const url=String(CONTACT_CONFIG.url||'').trim();
- const label=String(CONTACT_CONFIG.label||'').trim()||'联系我们解锁完整修复包';
+ const label=String(CONTACT_CONFIG.label||'').trim()||'Contact us to unlock the full repair pack';
  if(/^(https:\/\/|mailto:)/i.test(url)){
   const a=document.createElement('a');a.href=url;a.textContent=label;a.className='primary';
   a.style.cssText='display:inline-block;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:750;text-decoration:none';
   if(/^https:/i.test(url)){a.target='_blank';a.rel='noopener noreferrer'}
   box.appendChild(a);
  }else{
-  const b=document.createElement('button');b.className='ghost';b.disabled=true;b.textContent='联系入口待配置';
+  const b=document.createElement('button');b.className='ghost';b.disabled=true;b.textContent='Contact link not configured';
   box.appendChild(b);
  }
 })();

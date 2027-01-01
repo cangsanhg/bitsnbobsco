@@ -1,0 +1,2261 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SlopFilter — Local AI Content Inspector</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+    --bg: #09090b;
+    --bg-elevated: #111114;
+    --bg-subtle: #18181c;
+    --bg-input: #0c0c0f;
+    --bg-hover: rgba(255, 255, 255, 0.045);
+
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --border-focus: rgba(245, 158, 11, 0.55);
+
+    --text: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+
+    --accent: #f59e0b;
+    --accent-hover: #fbbf24;
+    --accent-ink: #09090b;
+    --accent-soft: rgba(245, 158, 11, 0.13);
+    --accent-border: rgba(245, 158, 11, 0.28);
+
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.12);
+    --green-text: #6ee7b7;
+    --green-border: rgba(16, 185, 129, 0.28);
+
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --amber-text: #fcd34d;
+    --amber-border: rgba(245, 158, 11, 0.28);
+
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.13);
+    --red-text: #fda4af;
+    --red-border: rgba(244, 63, 94, 0.28);
+
+    --mark-bg: rgba(245, 158, 11, 0.2);
+    --mark-text: #fde68a;
+    --mark-line: rgba(245, 158, 11, 0.6);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 24px 60px -16px rgba(0, 0, 0, 0.72);
+    --glass: rgba(9, 9, 11, 0.82);
+
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f6f7f9;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #f1f3f6;
+    --bg-input: #fafbfc;
+    --bg-hover: rgba(15, 23, 42, 0.045);
+
+    --border: rgba(15, 23, 42, 0.085);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --border-focus: rgba(217, 119, 6, 0.55);
+
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --accent: #d97706;
+    --accent-hover: #b45309;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(217, 119, 6, 0.1);
+    --accent-border: rgba(217, 119, 6, 0.28);
+
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.1);
+    --green-text: #047857;
+    --green-border: rgba(5, 150, 105, 0.26);
+
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.1);
+    --amber-text: #b45309;
+    --amber-border: rgba(217, 119, 6, 0.26);
+
+    --red: #e11d48;
+    --red-soft: rgba(225, 29, 72, 0.09);
+    --red-text: #be123c;
+    --red-border: rgba(225, 29, 72, 0.24);
+
+    --mark-bg: rgba(245, 158, 11, 0.22);
+    --mark-text: #92400e;
+    --mark-line: rgba(217, 119, 6, 0.65);
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, 0.18);
+    --glass: rgba(255, 255, 255, 0.84);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(900px 380px at 50% -180px, rgba(245, 158, 11, 0.09), transparent 70%);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+  /* Top Application Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 60px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+    color: #09090b;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.28);
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .ver-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active {
+    background: var(--bg-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .nav-count.lit {
+    background: var(--accent-soft);
+    color: var(--amber-text);
+    border-color: var(--accent-border);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-soft);
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  /* Main Container */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 24px 56px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; animation: viewIn 0.18s ease; }
+
+  @keyframes viewIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 3px;
+  }
+
+  .page-desc {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* Cards & Panels */
+  .panel {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .panel-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .panel-body { padding: 18px; }
+
+  .panel-footer {
+    padding: 11px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Split Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(350px, 0.82fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .col-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .btn:active { transform: scale(0.985); }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.22);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-ink);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+    padding: 6px 10px;
+  }
+
+  .btn-ghost:hover {
+    background: var(--bg-hover);
+    border-color: transparent;
+    color: var(--text);
+  }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    opacity: 0.72;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Editor */
+  textarea.editor {
+    width: 100%;
+    min-height: 245px;
+    border: 0;
+    background: var(--bg-input);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14.5px;
+    line-height: 1.68;
+    padding: 18px;
+    resize: vertical;
+    outline: none;
+    display: block;
+  }
+
+  textarea.editor::placeholder { color: var(--text-muted); }
+
+  textarea.feed-editor {
+    min-height: 148px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .editor-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .switch-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    transition: background 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  input[type="checkbox"].sr-only {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  input:checked + .switch { background: var(--accent); }
+  input:checked + .switch::after { transform: translateX(14px); }
+
+  /* Highlighted Annotated Panel */
+  .annotated-text {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  mark {
+    background: var(--mark-bg);
+    color: var(--mark-text);
+    border-bottom: 1.5px solid var(--mark-line);
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .term-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .term-chip {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .term-chip.custom {
+    background: var(--red-soft);
+    border-color: var(--red-border);
+    color: var(--red-text);
+  }
+
+  /* Telemetry & Gauge */
+  .gauge-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 18px 16px;
+  }
+
+  .gauge-wrap {
+    position: relative;
+    width: 126px;
+    height: 112px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .gauge-svg {
+    width: 126px;
+    height: 126px;
+    overflow: visible;
+  }
+
+  .gauge-track {
+    fill: none;
+    stroke: var(--bg-subtle);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 226.2 339.3;
+  }
+
+  .gauge-fill {
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 226.2 339.3;
+    stroke-dashoffset: 226.2;
+    opacity: 0;
+    transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease, opacity 0.2s ease;
+  }
+
+  .gauge-center {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -48%);
+    text-align: center;
+  }
+
+  .gauge-score {
+    font-family: var(--font-mono);
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    display: block;
+  }
+
+  .gauge-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: block;
+  }
+
+  .verdict-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .verdict-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  .verdict-sub {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  /* Micro Metrics Strip */
+  .micro-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+
+  .micro-cell {
+    padding: 11px 14px;
+    border-right: 1px solid var(--border);
+  }
+
+  .micro-cell:last-child { border-right: 0; }
+
+  .micro-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .micro-val {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    letter-spacing: 0.01em;
+  }
+
+  .badge-hi { background: var(--red-soft); color: var(--red-text); border-color: var(--red-border); }
+  .badge-mid { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber-border); }
+  .badge-lo { background: var(--green-soft); color: var(--green-text); border-color: var(--green-border); }
+  .badge-neu { background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border); }
+
+  /* Signals Breakdown */
+  .signal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .signal-item {
+    padding: 11px 13px;
+    border-radius: var(--r-md);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .signal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .signal-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .signal-pts {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--amber-soft);
+    color: var(--amber-text);
+    flex-shrink: 0;
+  }
+
+  .signal-pts.high { background: var(--red-soft); color: var(--red-text); }
+
+  .signal-detail {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .signal-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  .signal-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--amber);
+  }
+
+  .signal-bar.high i { background: var(--red); }
+
+  .empty-state {
+    padding: 26px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .empty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    color: var(--text-secondary);
+  }
+
+  .empty-icon.ok {
+    background: var(--green-soft);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+
+  /* Feed Filter Studio */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 18px 0 14px;
+  }
+
+  .kpi-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.red { color: var(--red); }
+  .kpi-value.amber { color: var(--amber); }
+
+  .feed-controls {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .thr-badge {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--amber-text);
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    padding: 2px 8px;
+    border-radius: 6px;
+    min-width: 34px;
+    text-align: center;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 170px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg-elevated);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .seg-btn.active {
+    background: var(--bg-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .feed-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .post-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border-strong);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .post-card.sev-hi { border-left-color: var(--red); }
+  .post-card.sev-mid { border-left-color: var(--amber); }
+  .post-card.sev-lo { border-left-color: var(--green); }
+  .post-card.is-collapsed { border-style: dashed; border-left-style: solid; background: var(--bg-input); }
+
+  .post-bar {
+    width: 100%;
+    padding: 11px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease;
+  }
+
+  .post-bar:hover { background: var(--bg-hover); color: var(--text); }
+
+  .post-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .post-bar-reason {
+    color: var(--text-muted);
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .post-content { padding: 14px 16px; }
+
+  .post-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .post-text {
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--text);
+    margin: 0 0 10px;
+    word-break: break-word;
+  }
+
+  .post-signals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-sig-tag {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  /* Blocklist Manager */
+  .bl-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .text-input {
+    flex: 1;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .text-input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  .bl-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px 5px 11px;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text);
+  }
+
+  .bl-tag button {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+  }
+
+  .bl-tag button:hover {
+    color: var(--red);
+    background: var(--red-soft);
+  }
+
+  .preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .preset-card {
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .preset-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .preset-title { font-size: 13px; font-weight: 700; }
+  .preset-preview { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(6px);
+    display: none;
+    place-items: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: grid; animation: fadeBg 0.16s ease; }
+
+  @keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    width: 100%;
+    max-width: 640px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .method-card {
+    padding: 14px;
+    border-radius: var(--r-md);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+  }
+
+  .method-card h4 {
+    margin: 0 0 5px;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .method-card p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 120;
+    background: var(--bg-elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 920px) {
+    .workspace, .bl-layout { grid-template-columns: 1fr; }
+    .status-chip { display: none; }
+  }
+
+  @media (max-width: 680px) {
+    .topbar-inner { padding: 0 14px; height: auto; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+    .nav-pills { order: 3; width: 100%; justify-content: space-between; }
+    .nav-btn { flex: 1; justify-content: center; padding: 7px 8px; font-size: 12.5px; }
+    main { padding: 18px 14px 48px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .method-grid { grid-template-columns: 1fr; }
+    .gauge-section { flex-direction: column; text-align: center; }
+    .verdict-col { align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" onclick="return false">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      </span>
+      <span class="brand-name">SlopFilter</span>
+      <span class="ver-tag">v0.2</span>
+    </a>
+
+    <nav class="nav-pills" role="tablist" aria-label="Workspace views">
+      <button class="nav-btn active" id="navInspector" role="tab" aria-selected="true" onclick="switchView('inspector')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Inspector
+      </button>
+      <button class="nav-btn" id="navFeed" role="tab" aria-selected="false" onclick="switchView('feed')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Feed Filter
+      </button>
+      <button class="nav-btn" id="navBlocklist" role="tab" aria-selected="false" onclick="switchView('blocklist')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+        Blocklist
+        <span class="nav-count" id="navBlCount">0</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="status-chip" title="All analysis runs locally in your browser. Zero network requests.">
+        <span class="status-dot"></span>
+        Local Engine
+      </span>
+      <button class="btn btn-sm" onclick="toggleMethodModal(true)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        Methodology
+      </button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle light / dark theme" aria-label="Toggle theme">
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- VIEW 1: SINGLE POST INSPECTOR -->
+  <section class="view active" id="viewInspector">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Content Inspector</h1>
+        <p class="page-desc">Analyze posts and articles for low-effort AI phrasing, structural templates, and custom blocklist hits.</p>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- Left Column: Editor + Annotated View -->
+      <div class="col-stack">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Input Text</span>
+            <div class="toolbar">
+              <button class="btn btn-sm" onclick="sample()">AI Sample</button>
+              <button class="btn btn-sm" onclick="sampleHuman()">Human Sample</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearSingle()">Clear</button>
+            </div>
+          </div>
+          <textarea id="text" class="editor" placeholder="Paste any post, thread, or article here to inspect..." oninput="onTextInput()" onkeydown="onEditorKey(event)"></textarea>
+          <div class="panel-footer">
+            <div class="editor-stats num" id="editorStats">0 words · 0 sentences</div>
+            <div class="toolbar">
+              <label class="switch-label" style="margin-right:8px">
+                <input type="checkbox" class="sr-only" id="autoScan" checked onchange="saveAutoScan()">
+                <span class="switch"></span>
+                <span>Auto-scan</span>
+              </label>
+              <button class="btn btn-primary" onclick="check()">
+                Analyze
+                <span class="kbd">⌘↵</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="highlightPanel">
+          <div class="panel-header">
+            <span class="panel-title">Annotated Highlights</span>
+            <span class="badge badge-mid" id="hitCountBadge">0 matches</span>
+          </div>
+          <div class="panel-body">
+            <div class="annotated-text" id="highlight"></div>
+            <div class="term-chips" id="termChips"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Telemetry & Signal Breakdown -->
+      <div class="col-stack">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Slop Telemetry</span>
+            <button class="btn btn-ghost btn-sm" id="copyReportBtn" onclick="copyReport()" disabled>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              Copy Report
+            </button>
+          </div>
+
+          <div class="gauge-section">
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 128 128">
+                <circle class="gauge-track" cx="64" cy="64" r="54" transform="rotate(150 64 64)"></circle>
+                <circle class="gauge-fill" id="gaugeFill" cx="64" cy="64" r="54" transform="rotate(150 64 64)"></circle>
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-score" id="score">–</span>
+                <span class="gauge-sub">SLOP INDEX</span>
+              </div>
+            </div>
+            <div class="verdict-col">
+              <span class="badge badge-neu" id="verdictBadge">READY</span>
+              <h3 class="verdict-title" id="verdictTitle">Awaiting input</h3>
+              <p class="verdict-sub" id="verdictSub">Paste text on the left or load a sample to evaluate heuristic signals.</p>
+            </div>
+          </div>
+
+          <div class="micro-grid">
+            <div class="micro-cell">
+              <span class="micro-label">Buzz Density</span>
+              <span class="micro-val" id="mDensity">–</span>
+            </div>
+            <div class="micro-cell">
+              <span class="micro-label">Avg Sentence</span>
+              <span class="micro-val" id="mSentLen">–</span>
+            </div>
+            <div class="micro-cell">
+              <span class="micro-label">Specifics</span>
+              <span class="micro-val" id="mSpecifics">–</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Signal Breakdown</span>
+            <span class="num" style="font-size:12px;color:var(--text-muted)" id="signalCount">0 triggered</span>
+          </div>
+          <div class="panel-body" id="signalsBody">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+              </div>
+              <span>Triggered heuristics and score weights will appear here.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: FEED FILTER -->
+  <section class="view" id="viewFeed">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Batch Feed Filter</h1>
+        <p class="page-desc">Score and filter multiple posts at once. Collapse high-slop items and export the clean feed.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Raw Feed Input (One Post Per Line)</span>
+        <div class="toolbar">
+          <button class="btn btn-sm" onclick="sampleFeed()">Load Sample Feed</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearFeed()">Clear</button>
+          <button class="btn btn-primary btn-sm" onclick="filterFeed()">Run Filter</button>
+        </div>
+      </div>
+      <textarea id="feed" class="editor feed-editor" placeholder="Paste one post per line..."></textarea>
+    </div>
+
+    <div class="kpi-grid hidden" id="feedKpis">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Posts</span>
+        <span class="kpi-value" id="kpiTotal">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Clean Kept</span>
+        <span class="kpi-value green" id="kpiKept">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Slop Filtered</span>
+        <span class="kpi-value red" id="kpiHidden">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Slop Rate</span>
+        <span class="kpi-value amber" id="kpiRate">0%</span>
+      </div>
+    </div>
+
+    <div class="feed-controls">
+      <div class="slider-box">
+        <span>Hide posts scoring ≥</span>
+        <span class="thr-badge" id="thrLabel">55</span>
+        <input type="range" id="thr" min="20" max="90" value="55" oninput="onThresholdChange(this.value)">
+      </div>
+
+      <div class="toolbar">
+        <div class="seg-group" role="group" aria-label="Filter view">
+          <button class="seg-btn active" id="fAll" onclick="setFeedMode('all')">All</button>
+          <button class="seg-btn" id="fKept" onclick="setFeedMode('kept')">Kept</button>
+          <button class="seg-btn" id="fHidden" onclick="setFeedMode('hidden')">Filtered</button>
+        </div>
+        <button class="btn btn-sm" id="btnToggleAll" onclick="toggleRevealAll()">Reveal All</button>
+        <button class="btn btn-sm" id="btnCopyClean" onclick="copyCleanFeed()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Copy Clean
+        </button>
+      </div>
+    </div>
+
+    <div class="feed-list" id="feedOut">
+      <div class="panel">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          </div>
+          <span>Paste posts above or load the sample feed to see live filtering.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: BLOCKLIST MANAGER -->
+  <section class="view" id="viewBlocklist">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Custom Blocklist</h1>
+        <p class="page-desc">Stored locally in your browser. Each matched phrase adds +20 pts (up to +45) and triggers even on short posts.</p>
+      </div>
+    </div>
+
+    <div class="bl-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Active Phrases (<span id="blCountHeader">0</span> / 200)</span>
+          <div class="toolbar">
+            <button class="btn btn-sm" id="bulkToggleBtn" onclick="toggleBulkEdit()">Bulk Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearBlocklist()">Clear All</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="tagModeBox">
+            <form class="add-row" onsubmit="addBlocklistTerm(event)">
+              <input type="text" id="newTermInput" class="text-input" placeholder="Add phrase (e.g. 10x your, comment &quot;AI&quot; below)..." maxlength="60" autocomplete="off">
+              <button type="submit" class="btn btn-primary">Add Phrase</button>
+            </form>
+            <div class="tag-cloud" id="tagCloud"></div>
+          </div>
+
+          <div id="bulkModeBox" class="hidden">
+            <textarea id="blocklist" class="editor feed-editor" style="border:1px solid var(--border-strong);border-radius:10px;font-family:var(--font-mono);font-size:13px" placeholder="One phrase per line..." oninput="saveBlocklistFromTextarea()"></textarea>
+            <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0">Changes save automatically to localStorage (key: <code>slop-blocklist</code>).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Quick Preset Packs</span>
+        </div>
+        <div class="panel-body">
+          <div class="preset-list">
+            <div class="preset-card">
+              <div class="preset-top">
+                <span class="preset-title">LinkedIn Growth Hype</span>
+                <button class="btn btn-sm" onclick="applyPreset('linkedin')">+ Add</button>
+              </div>
+              <div class="preset-preview">10x your · agree? · thoughts? · here's the truth · let that sink in</div>
+            </div>
+            <div class="preset-card">
+              <div class="preset-top">
+                <span class="preset-title">Engagement Bait CTAs</span>
+                <button class="btn btn-sm" onclick="applyPreset('cta')">+ Add</button>
+              </div>
+              <div class="preset-preview">comment "ai" · link in bio · drop a 🔥 · bookmark this · thread 🧵</div>
+            </div>
+            <div class="preset-card">
+              <div class="preset-top">
+                <span class="preset-title">AI Filler Openers</span>
+                <button class="btn btn-sm" onclick="applyPreset('openers')">+ Add</button>
+              </div>
+              <div class="preset-preview">in an era of · let's unpack · picture this · here's the kicker · buckle up</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span>Heuristic detector, not definitive proof. Designed to filter low-effort AI filler, not to accuse authors.</span>
+    <span class="num">SlopCore v0.2.0 · 100% Client-Side</span>
+  </div>
+</footer>
+
+<!-- METHODOLOGY MODAL -->
+<div class="modal-backdrop" id="methodModal" onclick="if(event.target===this) toggleMethodModal(false)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="methodTitle">
+    <div class="panel-header">
+      <span class="panel-title" id="methodTitle">Scoring Methodology</span>
+      <button class="icon-btn" onclick="toggleMethodModal(false)" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="method-grid">
+        <div class="method-card">
+          <h4>Buzzword Density <span class="badge badge-hi">up to +58</span></h4>
+          <p>Tracks 65+ overused LLM words and templates (including verb inflections), normalized per 100 words so long human essays aren't penalized.</p>
+        </div>
+        <div class="method-card">
+          <h4>Custom Blocklist <span class="badge badge-hi">up to +45</span></h4>
+          <p>User-defined phrases add +20 pts per unique match and bypass the 8-word minimum length threshold.</p>
+        </div>
+        <div class="method-card">
+          <h4>Structural Tells <span class="badge badge-mid">up to +48</span></h4>
+          <p>Flags emoji/list spam, “not just X, but Y” contrast frames, em-dash density, rule-of-three triads, and exclamation-heavy marketing tone.</p>
+        </div>
+        <div class="method-card">
+          <h4>Style &amp; Specificity <span class="badge badge-mid">up to +34</span></h4>
+          <p>Detects overly uniform sentence cadence (6+ sentences), low 50-word moving lexical variety, and long text lacking concrete names or numbers.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <span style="font-size:12px;color:var(--text-muted)">Shared engine ready for Chrome Extension (X / Reddit / Facebook)</span>
+      <button class="btn btn-primary btn-sm" onclick="toggleMethodModal(false)">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// AI Slop Filter core v0.2 — shared by web app & Chrome extension.
+// Heuristic detector, not proof. Runs locally, no network.
+(function (global) {
+"use strict";
+const BUZZ = ["delve","tapestry","landscape","unlock","elevate","seamless","furthermore","moreover","additionally","crucial","vital","robust","leverage","harness","foster","showcase","underscore","pivotal","intricate","nuanced","comprehensive","cutting-edge","game-changer","revolutionize","transformative","ever-evolving","fast-paced","in today's","it's important to note","when it comes to","whether you're","in conclusion","overall,","ultimately,","in the realm of","dive into","deep dive","journey","embark","testament to","plays a crucial role","wide range of","plethora","myriad","nestled","bustling","vibrant","stunning","breathtaking","hidden gem","look no further","say goodbye to","take your","to the next level","in summary","key takeaway","actionable insights","thought leader","synergy","holistic","streamline","optimize your","boost your","supercharge"];
+const VERBS = new Set(["delve","unlock","elevate","leverage","harness","foster","showcase","underscore","revolutionize","embark","streamline","supercharge"]);
+const normQuotes = s => String(s || "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escHtml = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function compileList(terms, useVerbs) {
+  if (!terms.length) return null;
+  return new RegExp([...terms].sort((a, b) => b.length - a.length).map(b => {
+    const e = escRe(b);
+    if (useVerbs && VERBS.has(b)) {
+      const stem = b.endsWith("e") ? e.slice(0, -1) + "(?:e|es|ed|ing)" : b.endsWith("s") ? e + "(?:es|ed|ing)?" : e + "(?:s|ed|ing)?";
+      return "\\b" + stem + "\\b";
+    }
+    return (/^\w/.test(b) ? "\\b" : "") + e + (/\w$/.test(b) ? "\\b" : "");
+  }).join("|"), "gi");
+}
+
+const BUZZ_RE = compileList(BUZZ, true);
+let lastCustomKey = "", lastCustomRe = null;
+
+function parseTerms(input) {
+  const arr = Array.isArray(input) ? input : String(input || "").split(/\r?\n/);
+  return [...new Set(arr.map(s => normQuotes(s).trim().toLowerCase()).filter(s => s.length >= 2 && s.length <= 60))].slice(0, 200);
+}
+function getCustomRe(custom) {
+  const key = custom.join("\n");
+  if (key !== lastCustomKey) { lastCustomKey = key; lastCustomRe = compileList(custom, false); }
+  return lastCustomRe;
+}
+function buildRe(custom) { return compileList([...new Set([...BUZZ, ...parseTerms(custom)])], true); }
+
+function highlightHtml(raw, opts) {
+  opts = opts || {};
+  const t = normQuotes(raw);
+  const custom = parseTerms(opts.custom);
+  const includeBuzz = opts.includeBuzz !== false;
+  const terms = includeBuzz ? [...new Set([...BUZZ, ...custom])] : custom;
+  const re = compileList(terms, includeBuzz);
+  if (!re) return escHtml(t);
+  let out = "", last = 0, m;
+  while ((m = re.exec(t)) !== null) {
+    if (m.index > last) out += escHtml(t.slice(last, m.index));
+    out += "<mark>" + escHtml(m[0]) + "</mark>";
+    last = re.lastIndex;
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  return out + escHtml(t.slice(last));
+}
+
+function analyze(raw, opts) {
+  opts = opts || {};
+  const custom = parseTerms(opts.custom);
+  const customRe = getCustomRe(custom);
+  const t = normQuotes(raw), low = t.toLowerCase();
+  const words = low.match(/[a-z']+/g) || [], n = words.length;
+  const sents = t.split(/[.!?]+(?:\s+|$)/).map(x => x.trim()).filter(Boolean);
+  const lens = sents.map(x => x.split(/\s+/).length);
+  const avgSent = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
+
+  let score = 0;
+  const reasons = [];
+  const signals = [];
+  let scoredBuzz = false;
+
+  const buzzMatches = t.match(BUZZ_RE) || [];
+  const buzzHits = [...new Set(buzzMatches.map(m => m.toLowerCase()))];
+  const customMatches = customRe ? (t.match(customRe) || []) : [];
+  const customHits = [...new Set(customMatches.map(m => m.toLowerCase()))];
+
+  const numGroups = new Set(t.match(/\b\d+(?:[.,:/]\d+)*\b/g) || []);
+  const midCaps = new Set((t.match(/(?:[a-z,]\s+|\()(?:[A-Z][a-z]{2,}|[A-Z]{2,})\b/g) || []).map(m => m.replace(/^[a-z,(]\s*/, "")));
+  const specificsCount = numGroups.size + midCaps.size;
+  const rawPer100 = n ? (buzzMatches.length * 100 / n) : 0;
+
+  const stats = {
+    words: n,
+    sentences: sents.length,
+    avgSentLen: avgSent,
+    buzzPer100: rawPer100,
+    specifics: specificsCount
+  };
+
+  if (n < 8 && buzzMatches.length < 2 && !customHits.length) {
+    return { score: 0, reasons: ["Too short to judge."], signals: [], hits: [], customHits: [], buzzScored: false, short: true, stats };
+  }
+
+  const per100 = buzzMatches.length / Math.max(1, n / 100);
+  if (buzzMatches.length && per100 >= 0.8) {
+    const pts = Math.min(58, per100 * 12);
+    score += pts;
+    scoredBuzz = true;
+    const rate = n >= 100 ? " (" + rawPer100.toFixed(1) + "/100w)" : "";
+    const detail = buzzMatches.length + " hit(s)" + rate + ": " + buzzHits.slice(0, 8).join(", ");
+    reasons.push(buzzMatches.length + " AI buzzword/template hit(s)" + rate + ": " + buzzHits.slice(0, 8).join(", "));
+    signals.push({ name: "AI Buzzwords & Templates", detail, points: Math.round(pts), max: 58 });
+  }
+
+  if (customHits.length) {
+    const pts = Math.min(45, customHits.length * 20);
+    score += pts;
+    reasons.push("Custom blocklist hit(s): " + customHits.join(", "));
+    signals.push({ name: "Custom Blocklist", detail: customHits.join(", "), points: pts, max: 45 });
+  }
+
+  const em = (t.match(/—|\s–\s/g) || []).length;
+  if (em >= 2 && em / Math.max(1, n / 100) >= 1.2) {
+    const pts = Math.min(12, em * 4);
+    score += pts;
+    reasons.push(em + " em-dashes (AI punctuation tell)");
+    signals.push({ name: "Em-Dash Density", detail: em + " parenthetical em-dashes detected", points: pts, max: 12 });
+  }
+
+  const lineBullets = (t.match(/^\s*(?:[•*-]|\d+\.)\s+/gm) || []).length;
+  const emojiBullets = (t.match(/[✅🚀💡🔥👉]/gu) || []).length;
+  const bullets = lineBullets + emojiBullets;
+  if (bullets >= 3 && (emojiBullets >= 2 || bullets / Math.max(1, n / 100) >= 2)) {
+    const pts = Math.min(15, bullets * 3);
+    score += pts;
+    reasons.push(bullets + " list/emoji-bullet markers");
+    signals.push({ name: "List & Emoji Spam", detail: bullets + " bullet or promo emoji markers", points: pts, max: 15 });
+  }
+
+  if (/\bnot (?:just|only)\b[^.\n!?]{1,50}\bbut\b/i.test(t)) {
+    score += 8;
+    reasons.push("“not just X, but Y” construction");
+    signals.push({ name: "Contrast Template", detail: "Matched “not just/only X, but Y” framing", points: 8, max: 8 });
+  }
+
+  if (sents.length >= 6) {
+    const sd = Math.sqrt(lens.reduce((a, b) => a + (b - avgSent) ** 2, 0) / lens.length);
+    if (avgSent > 12 && sd / avgSent < 0.22) {
+      score += 12;
+      const txt = avgSent.toFixed(0) + "±" + sd.toFixed(1) + " words per sentence";
+      reasons.push("Very uniform sentence length (" + txt + ")");
+      signals.push({ name: "Uniform Cadence", detail: "Low rhythm variance (" + txt + ")", points: 12, max: 12 });
+    }
+  }
+
+  if (n > 60 && specificsCount / (n / 100) < 2) {
+    score += 12;
+    reasons.push("Long but almost no numbers/names/dates — low specificity");
+    signals.push({ name: "Low Specificity", detail: "Only " + specificsCount + " concrete number/name anchor(s) across " + n + " words", points: 12, max: 12 });
+  }
+
+  if (n >= 50) {
+    const chunks = Math.floor(n / 50);
+    let sum = 0;
+    for (let i = 0; i < chunks; i++) sum += new Set(words.slice(i * 50, (i + 1) * 50)).size / 50;
+    const mattr = sum / chunks;
+    if (mattr < 0.62) {
+      score += 10;
+      const pct = Math.round(mattr * 100) + "% unique per 50 words";
+      reasons.push("Low vocabulary variety (" + pct + ")");
+      signals.push({ name: "Low Lexical Variety", detail: pct, points: 10, max: 10 });
+    }
+  }
+
+  const rot = (t.match(/\b[a-z]{3,},\s+[a-z]{3,},?\s+and\s+[a-z]{3,}\b/gi) || []).length;
+  if (rot >= 2 && rot / Math.max(1, n / 100) >= 0.8) {
+    const pts = Math.min(8, rot * 4);
+    score += pts;
+    reasons.push(rot + " rule-of-three lists");
+    signals.push({ name: "Rule-of-Three Triads", detail: rot + " three-part parallel lists", points: pts, max: 8 });
+  }
+
+  const excl = (t.match(/!/g) || []).length;
+  if (excl >= 3 && excl / Math.max(1, n / 100) >= 1.5) {
+    score += 5;
+    reasons.push("Exclamation-heavy marketing tone");
+    signals.push({ name: "Exclamation Tone", detail: excl + " exclamation marks detected", points: 5, max: 5 });
+  }
+
+  if (!reasons.length) reasons.push("No strong AI tells found.");
+  const hits = [...new Set([...(scoredBuzz ? buzzHits : []), ...customHits])];
+  return {
+    score: Math.max(0, Math.min(100, Math.round(score))),
+    reasons,
+    signals,
+    hits,
+    customHits,
+    buzzScored: scoredBuzz,
+    short: false,
+    stats
+  };
+}
+
+const api = { BUZZ, VERBS, normQuotes, parseTerms, buildRe, highlightHtml, analyze, version: "0.2.0" };
+global.SlopCore = api;
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* ---------------- APP CONTROLLER ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const GAUGE_ARC = 226.2;
+
+const PRESETS = {
+  linkedin: ["10x your", "agree?", "thoughts?", "here's the truth", "let that sink in", "read that again"],
+  cta: ['comment "ai"', "link in bio", "drop a 🔥", "bookmark this", "thread 🧵", "repost to"],
+  openers: ["in an era of", "let's unpack", "picture this", "here's the kicker", "buckle up", "spoiler alert"]
+};
+
+const state = {
+  lastResult: null,
+  feedItems: [],
+  feedMode: "all",
+  allRevealed: false,
+  bulkMode: false,
+  blocklistTerms: [],
+  scanTimer: null,
+  blTimer: null,
+  toastTimer: null
+};
+
+/* Theme */
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  $("iconSun").classList.toggle("hidden", theme === "light");
+  $("iconMoon").classList.toggle("hidden", theme === "dark");
+  try { localStorage.setItem("slop-theme", theme); } catch (e) {}
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+}
+
+/* Toast */
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* Navigation */
+function switchView(name) {
+  const map = { inspector: ["navInspector", "viewInspector"], feed: ["navFeed", "viewFeed"], blocklist: ["navBlocklist", "viewBlocklist"] };
+  Object.keys(map).forEach(k => {
+    const active = k === name;
+    $(map[k][0]).classList.toggle("active", active);
+    $(map[k][0]).setAttribute("aria-selected", active);
+    $(map[k][1]).classList.toggle("active", active);
+  });
+}
+
+function toggleMethodModal(open) {
+  $("methodModal").classList.toggle("open", open);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") toggleMethodModal(false);
+});
+
+/* Blocklist */
+function customTermsString() { return state.blocklistTerms.join("\n"); }
+
+function syncBlocklistUI(skipTextarea) {
+  const n = state.blocklistTerms.length;
+  $("navBlCount").textContent = n;
+  $("navBlCount").classList.toggle("lit", n > 0);
+  $("blCountHeader").textContent = n;
+  if (!skipTextarea) $("blocklist").value = customTermsString();
+
+  const cloud = $("tagCloud");
+  if (!n) {
+    cloud.innerHTML = '<span style="font-size:13px;color:var(--text-muted)">No custom phrases added yet. Add one above or import a preset pack.</span>';
+    return;
+  }
+  cloud.innerHTML = state.blocklistTerms.map((term, idx) =>
+    '<span class="bl-tag"><span>' + esc(term) + '</span>' +
+    '<button type="button" data-idx="' + idx + '" aria-label="Remove phrase">' +
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' +
+    '</button></span>'
+  ).join("");
+}
+
+$("tagCloud").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-idx]");
+  if (!btn) return;
+  const idx = +btn.getAttribute("data-idx");
+  state.blocklistTerms.splice(idx, 1);
+  persistBlocklist(true);
+});
+
+function persistBlocklist(immediate) {
+  try { localStorage.setItem("slop-blocklist", customTermsString()); } catch (e) {}
+  syncBlocklistUI();
+  clearTimeout(state.blTimer);
+  const rerun = () => {
+    if ($("text").value.trim()) check();
+    if ($("feed").value.trim()) filterFeed();
+  };
+  if (immediate) rerun();
+  else state.blTimer = setTimeout(rerun, 250);
+}
+
+function addBlocklistTerm(e) {
+  e.preventDefault();
+  const inp = $("newTermInput");
+  const parsed = SlopCore.parseTerms(inp.value);
+  if (!parsed.length) { toast("Enter a phrase with at least 2 characters."); return; }
+  const merged = SlopCore.parseTerms([...state.blocklistTerms, ...parsed]);
+  if (merged.length === state.blocklistTerms.length) {
+    toast("Phrase already in blocklist.");
+  } else {
+    state.blocklistTerms = merged;
+    persistBlocklist(true);
+    toast("Added to blocklist.");
+  }
+  inp.value = "";
+}
+
+function applyPreset(key) {
+  const before = state.blocklistTerms.length;
+  state.blocklistTerms = SlopCore.parseTerms([...state.blocklistTerms, ...(PRESETS[key] || [])]);
+  const added = state.blocklistTerms.length - before;
+  persistBlocklist(true);
+  toast(added ? "Added " + added + " preset phrases." : "Preset already active.");
+}
+
+function clearBlocklist() {
+  if (!state.blocklistTerms.length) return;
+  state.blocklistTerms = [];
+  persistBlocklist(true);
+  toast("Blocklist cleared.");
+}
+
+function toggleBulkEdit() {
+  state.bulkMode = !state.bulkMode;
+  $("tagModeBox").classList.toggle("hidden", state.bulkMode);
+  $("bulkModeBox").classList.toggle("hidden", !state.bulkMode);
+  $("bulkToggleBtn").textContent = state.bulkMode ? "Tag View" : "Bulk Edit";
+}
+
+function saveBlocklistFromTextarea() {
+  const raw = $("blocklist").value;
+  try { localStorage.setItem("slop-blocklist", raw); } catch (e) {}
+  state.blocklistTerms = SlopCore.parseTerms(raw);
+  const n = state.blocklistTerms.length;
+  $("navBlCount").textContent = n;
+  $("navBlCount").classList.toggle("lit", n > 0);
+  $("blCountHeader").textContent = n;
+  clearTimeout(state.blTimer);
+  state.blTimer = setTimeout(() => {
+    syncBlocklistUI(true);
+    if ($("text").value.trim()) check();
+    if ($("feed").value.trim()) filterFeed();
+  }, 260);
+}
+
+/* Inspector */
+function updateEditorStats() {
+  const raw = $("text").value.trim();
+  const words = raw ? (raw.match(/\S+/g) || []).length : 0;
+  const sents = raw ? raw.split(/[.!?]+(?:\s+|$)/).filter(Boolean).length : 0;
+  $("editorStats").textContent = words + (words === 1 ? " word" : " words") + " · " + sents + (sents === 1 ? " sentence" : " sentences");
+}
+
+function saveAutoScan() {
+  try { localStorage.setItem("slop-autoscan", $("autoScan").checked ? "1" : "0"); } catch (e) {}
+}
+
+function onTextInput() {
+  updateEditorStats();
+  if (!$("autoScan").checked) return;
+  clearTimeout(state.scanTimer);
+  if (!$("text").value.trim()) { resetInspectorUI(); return; }
+  state.scanTimer = setTimeout(check, 220);
+}
+
+function onEditorKey(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    check();
+  }
+}
+
+function setGauge(score, isShort) {
+  const fill = $("gaugeFill");
+  fill.style.opacity = (isShort || score <= 0) ? "0" : "1";
+  if (isShort) {
+    fill.style.strokeDashoffset = GAUGE_ARC;
+    fill.style.stroke = "var(--text-muted)";
+    return;
+  }
+  const pct = Math.max(0, Math.min(100, score));
+  fill.style.strokeDashoffset = (GAUGE_ARC * (1 - pct / 100)).toFixed(2);
+  fill.style.stroke = pct >= 55 ? "var(--red)" : pct >= 30 ? "var(--amber)" : "var(--green)";
+}
+
+function resetInspectorUI() {
+  state.lastResult = null;
+  $("score").textContent = "–";
+  setGauge(0, true);
+  $("verdictBadge").className = "badge badge-neu";
+  $("verdictBadge").textContent = "READY";
+  $("verdictTitle").textContent = "Awaiting input";
+  $("verdictSub").textContent = "Paste text on the left or load a sample to evaluate heuristic signals.";
+  $("mDensity").textContent = "–";
+  $("mSentLen").textContent = "–";
+  $("mSpecifics").textContent = "–";
+  $("signalCount").textContent = "0 triggered";
+  $("copyReportBtn").disabled = true;
+  $("highlightPanel").classList.add("hidden");
+  $("signalsBody").innerHTML = '<div class="empty-state"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div><span>Triggered heuristics and score weights will appear here.</span></div>';
+}
+
+function check() {
+  updateEditorStats();
+  const t = $("text").value;
+  if (!t.trim()) { resetInspectorUI(); return; }
+  const r = SlopCore.analyze(t, { custom: customTermsString() });
+  state.lastResult = r;
+
+  $("score").textContent = r.short ? "–" : r.score;
+  setGauge(r.score, r.short);
+  $("copyReportBtn").disabled = r.short;
+
+  const vb = $("verdictBadge");
+  if (r.short) {
+    vb.className = "badge badge-neu";
+    vb.textContent = "TOO SHORT";
+    $("verdictTitle").textContent = "Need more text";
+    $("verdictSub").textContent = "Enter at least 8 words (or a custom blocklist phrase) for a reliable signal.";
+  } else if (r.score >= 55) {
+    vb.className = "badge badge-hi";
+    vb.textContent = "LIKELY SLOP";
+    $("verdictTitle").textContent = "Strong AI filler signals";
+    $("verdictSub").textContent = "Recommended to hide or skip in feeds based on current heuristics.";
+  } else if (r.score >= 30) {
+    vb.className = "badge badge-mid";
+    vb.textContent = "SUSPICIOUS";
+    $("verdictTitle").textContent = "Moderate template tells";
+    $("verdictSub").textContent = "Contains noticeable AI phrasing or polish—read with skepticism.";
+  } else {
+    vb.className = "badge badge-lo";
+    vb.textContent = "LOOKS HUMAN";
+    $("verdictTitle").textContent = "Low slop footprint";
+    $("verdictSub").textContent = "No strong automated-filler signatures detected.";
+  }
+
+  $("mDensity").textContent = r.stats.words ? r.stats.buzzPer100.toFixed(1) + "/100w" : "–";
+  $("mSentLen").textContent = r.stats.sentences ? r.stats.avgSentLen.toFixed(1) + " w" : "–";
+  $("mSpecifics").textContent = r.stats.specifics + " anchors";
+  $("signalCount").textContent = r.signals.length + " triggered";
+
+  if (r.signals.length) {
+    $("signalsBody").innerHTML = '<div class="signal-list">' + r.signals.map(sig => {
+      const pct = Math.min(100, Math.round((sig.points / Math.max(1, sig.max)) * 100));
+      const high = sig.points >= 20 ? " high" : "";
+      return '<div class="signal-item">' +
+        '<div class="signal-top"><span class="signal-name">' + esc(sig.name) + '</span><span class="signal-pts' + high + '">+' + sig.points + ' pts</span></div>' +
+        '<div class="signal-detail">' + esc(sig.detail) + '</div>' +
+        '<div class="signal-bar' + high + '"><i style="width:' + pct + '%"></i></div>' +
+      '</div>';
+    }).join("") + '</div>';
+  } else if (r.short) {
+    $("signalsBody").innerHTML = '<div class="empty-state"><span>Input is too short to evaluate structural heuristics.</span></div>';
+  } else {
+    $("signalsBody").innerHTML = '<div class="empty-state"><div class="empty-icon ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><span>Passed all heuristic checks cleanly.</span></div>';
+  }
+
+  const hlPanel = $("highlightPanel");
+  if (r.hits.length) {
+    const html = SlopCore.highlightHtml(t, { custom: customTermsString(), includeBuzz: r.buzzScored });
+    $("highlight").innerHTML = html.replace(/\n/g, "<br>");
+    $("hitCountBadge").textContent = r.hits.length + (r.hits.length === 1 ? " unique term" : " unique terms");
+    const customSet = new Set(r.customHits);
+    $("termChips").innerHTML = r.hits.map(h =>
+      '<span class="term-chip' + (customSet.has(h) ? ' custom' : '') + '">' + esc(h) + '</span>'
+    ).join("");
+    hlPanel.classList.remove("hidden");
+  } else {
+    hlPanel.classList.add("hidden");
+  }
+}
+
+function clearSingle() {
+  $("text").value = "";
+  updateEditorStats();
+  resetInspectorUI();
+}
+
+function copyText(text, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+  } else {
+    fallbackCopy(text, okMsg);
+  }
+}
+function fallbackCopy(text, okMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+  document.body.appendChild(ta);
+  ta.select();
+  try { toast(document.execCommand("copy") ? okMsg : "Copy failed."); }
+  catch (e) { toast("Clipboard blocked."); }
+  ta.remove();
+}
+
+function copyReport() {
+  const r = state.lastResult;
+  if (!r || r.short) return;
+  const verdict = r.score >= 55 ? "Likely Slop" : r.score >= 30 ? "Suspicious" : "Looks Human";
+  const report = [
+    "SlopFilter Report — Score: " + r.score + "/100 (" + verdict + ")",
+    "Stats: " + r.stats.words + " words | " + r.stats.buzzPer100.toFixed(1) + " buzz/100w | " + r.stats.specifics + " specifics",
+    "Signals:",
+    ...r.reasons.map(x => "- " + x)
+  ].join("\n");
+  copyText(report, "Report copied to clipboard.");
+}
+
+function sample() {
+  $("text").value = "In today's fast-paced digital landscape, it's important to note that leveraging cutting-edge AI tools can unlock transformative growth. Furthermore, whether you're a creator or a business owner, this comprehensive guide will delve into actionable insights to elevate your content and take your brand to the next level. Moreover, seamless automation plays a crucial role in fostering engagement — not just boosting reach, but also building a vibrant community. In conclusion, embark on this journey and supercharge your success!";
+  check();
+}
+
+function sampleHuman() {
+  $("text").value = "Tried posting at 7am instead of 9pm for a week. Views went from ~800 to 1,400 on Tuesday but tanked on Friday. My cat knocked coffee on the keyboard mid-edit so Thursday's video has a weird cut at 0:12. Keeping the morning slot for now, will check again after the weekend.";
+  check();
+}
+
+/* Feed Filter */
+function badgeHtml(s, thr, isShort) {
+  if (isShort) return '<span class="badge badge-neu">TOO SHORT</span>';
+  const mid = Math.max(15, Math.round(thr * 0.55));
+  if (s >= thr) return '<span class="badge badge-hi">SLOP · ' + s + '</span>';
+  if (s >= mid) return '<span class="badge badge-mid">MAYBE · ' + s + '</span>';
+  return '<span class="badge badge-lo">HUMAN · ' + s + '</span>';
+}
+
+function sevClass(s, thr, isShort) {
+  if (isShort) return "";
+  const mid = Math.max(15, Math.round(thr * 0.55));
+  return s >= thr ? "sev-hi" : s >= mid ? "sev-mid" : "sev-lo";
+}
+
+function onThresholdChange(val) {
+  $("thrLabel").textContent = val;
+  if ($("feed").value.trim()) filterFeed();
+}
+
+function setFeedMode(mode) {
+  state.feedMode = mode;
+  ["all", "kept", "hidden"].forEach(m => {
+    $("f" + m[0].toUpperCase() + m.slice(1)).classList.toggle("active", m === mode);
+  });
+  renderFeedList();
+}
+
+function filterFeed() {
+  const lines = $("feed").value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const thr = +$("thr").value;
+  if (!lines.length) {
+    state.feedItems = [];
+    $("feedKpis").classList.add("hidden");
+    $("feedOut").innerHTML = '<div class="panel"><div class="empty-state"><span>Paste posts above or load the sample feed to see live filtering.</span></div></div>';
+    return;
+  }
+
+  state.allRevealed = false;
+  $("btnToggleAll").textContent = "Reveal All";
+  state.feedItems = lines.map((text, idx) => {
+    const r = SlopCore.analyze(text, { custom: customTermsString() });
+    const hidden = r.score >= thr;
+    return { idx, text, r, hidden, revealed: false };
+  });
+
+  const hiddenCount = state.feedItems.filter(x => x.hidden).length;
+  const keptCount = state.feedItems.length - hiddenCount;
+  $("kpiTotal").textContent = state.feedItems.length;
+  $("kpiKept").textContent = keptCount;
+  $("kpiHidden").textContent = hiddenCount;
+  $("kpiRate").textContent = Math.round((hiddenCount / state.feedItems.length) * 100) + "%";
+  $("feedKpis").classList.remove("hidden");
+
+  $("fAll").textContent = "All (" + state.feedItems.length + ")";
+  $("fKept").textContent = "Kept (" + keptCount + ")";
+  $("fHidden").textContent = "Filtered (" + hiddenCount + ")";
+
+  renderFeedList();
+}
+
+function renderFeedList() {
+  const thr = +$("thr").value;
+  const visible = state.feedItems.filter(item => {
+    if (state.feedMode === "kept") return !item.hidden;
+    if (state.feedMode === "hidden") return item.hidden;
+    return true;
+  });
+
+  if (!visible.length) {
+    $("feedOut").innerHTML = '<div class="panel"><div class="empty-state"><span>No posts match this filter view.</span></div></div>';
+    return;
+  }
+
+  $("feedOut").innerHTML = visible.map(item => {
+    const r = item.r;
+    const sev = sevClass(r.score, thr, r.short);
+    const collapsed = item.hidden && !item.revealed;
+
+    if (collapsed) {
+      return '<div class="post-card is-collapsed ' + sev + '">' +
+        '<button type="button" class="post-bar" data-reveal="' + item.idx + '">' +
+          '<span class="post-bar-left">' +
+            badgeHtml(r.score, thr, r.short) +
+            '<span class="post-bar-reason">' + esc(r.reasons[0] || "Filtered by threshold") + '</span>' +
+          '</span>' +
+          '<span class="btn btn-sm" style="pointer-events:none">Reveal</span>' +
+        '</button>' +
+      '</div>';
+    }
+
+    const bodyHtml = r.hits.length
+      ? SlopCore.highlightHtml(item.text, { custom: customTermsString(), includeBuzz: r.buzzScored })
+      : esc(item.text);
+
+    return '<div class="post-card ' + sev + '">' +
+      '<div class="post-content">' +
+        '<div class="post-head">' +
+          badgeHtml(r.score, thr, r.short) +
+          (item.hidden ? '<button type="button" class="btn btn-ghost btn-sm" data-reveal="' + item.idx + '">Re-hide</button>' : '') +
+        '</div>' +
+        '<p class="post-text">' + bodyHtml + '</p>' +
+        '<div class="post-signals">' + r.reasons.map(x => '<span class="post-sig-tag">' + esc(x) + '</span>').join("") + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+$("feedOut").addEventListener("click", e => {
+  const btn = e.target.closest("[data-reveal]");
+  if (!btn) return;
+  const idx = +btn.getAttribute("data-reveal");
+  const item = state.feedItems.find(x => x.idx === idx);
+  if (!item) return;
+  item.revealed = !item.revealed;
+  renderFeedList();
+});
+
+function toggleRevealAll() {
+  if (!state.feedItems.length) return;
+  state.allRevealed = !state.allRevealed;
+  state.feedItems.forEach(x => { if (x.hidden) x.revealed = state.allRevealed; });
+  $("btnToggleAll").textContent = state.allRevealed ? "Collapse Filtered" : "Reveal All";
+  renderFeedList();
+}
+
+function copyCleanFeed() {
+  const kept = state.feedItems.filter(x => !x.hidden).map(x => x.text);
+  if (!kept.length) { toast("No clean posts to copy."); return; }
+  copyText(kept.join("\n"), "Copied " + kept.length + " clean post(s).");
+}
+
+function clearFeed() {
+  $("feed").value = "";
+  state.feedItems = [];
+  $("feedKpis").classList.add("hidden");
+  $("fAll").textContent = "All";
+  $("fKept").textContent = "Kept";
+  $("fHidden").textContent = "Filtered";
+  $("feedOut").innerHTML = '<div class="panel"><div class="empty-state"><span>Paste posts above or load the sample feed to see live filtering.</span></div></div>';
+}
+
+function sampleFeed() {
+  $("feed").value = [
+    "In today's fast-paced world, delve into the transformative landscape of AI and unlock seamless growth for your brand! Furthermore, elevate your journey to the next level.",
+    "my bus was 20 min late again, driver just shrugged lol",
+    "🚀 Unlock the power of holistic synergy! ✅ Streamline your workflow ✅ Boost your productivity ✅ Supercharge your results — it's a game-changer!",
+    "Made soup with the last potatoes. Too salty. Added water, still salty. 6/10 would not repeat.",
+    "Whether you're a beginner or an expert, this comprehensive guide offers actionable insights and a wide range of crucial strategies to harness success."
+  ].join("\n");
+  filterFeed();
+}
+
+/* Init */
+(function init() {
+  try {
+    const savedTheme = localStorage.getItem("slop-theme");
+    if (savedTheme === "light" || savedTheme === "dark") applyTheme(savedTheme);
+    const savedAuto = localStorage.getItem("slop-autoscan");
+    if (savedAuto !== null) $("autoScan").checked = savedAuto === "1";
+    const savedBl = localStorage.getItem("slop-blocklist") || "";
+    state.blocklistTerms = SlopCore.parseTerms(savedBl);
+  } catch (e) {}
+  syncBlocklistUI();
+  updateEditorStats();
+})();
+</script>
+</body>
+</html>
